@@ -34,18 +34,21 @@ Open:
 
 ## Features
 
-- **8 Starter Meme & Sound Pads** (zero downloads required, synthesized via Web Audio API + animated SVG graphics):
-  - Vine Boom, MLG Airhorn, Level Up, Coin Combo, Radar Ping, Crowd Cheer, Dramatic Sting, Bruh Drop
+- **16 Funny Animal & Meme Pads** (4x4 single-screen cockpit, zero scrolling, zero downloads required):
+  - **Animals:** Dog Bark, Cow Moo, Cat Meow, Frog Ribbit, Duck Quack, Rooster Crow, Goat Scream
+  - **Comedy & Stream Classics:** Fart Poot, Sad Trombone, Cartoon Boing, Vine Boom, MLG Airhorn, Bruh Drop, Level Up, Coin Combo, Crowd Cheer
+- **Live Like Goal Editor:**
+  - Change your Like Goal target directly from the main bar (type any amount or click `100`, `500`, `1K`, `5K` + **Set Goal**) and your `/overlay` updates instantaneously.
 - **Custom Meme & Sound Uploads:**
-  - Click **+ Add Custom Meme / Sound** in `/deck` to upload your own `.gif`, `.webp`, `.png`, `.jpg`, `.mp4`, `.webm`, `.mp3`, `.wav`, or `.ogg` files (saved locally in `public/media/uploads/`).
+  - Click **+ Sound** in `/deck` to upload your own `.gif`, `.webp`, `.png`, `.jpg`, `.mp4`, `.webm`, `.mp3`, `.wav`, or `.ogg` files (saved locally in `public/media/uploads/`).
 - **Smart Auto-Reactions & Cooldowns:**
-  - Automatic alerts for **New Follows**, **Like Milestones** (default every 50 likes), **Like Goal Reached** (auto-rolls over), and **Gift Coin Tiers** (Small 1-9, Medium 10-99, Big 100+).
-  - Ignores unfinished TikTok gift streak updates (`repeatEnd: false`) so gifts never double-fire.
-  - Sequential alert queue on `/overlay` so two sounds never talk over each other, with **Skip Alert** and **Clear Queue** controls.
+  - Open **Rules** to map **New Follows**, **Like Milestones**, **Goal Reached**, and **Gift Coin Tiers** (Small 1-9, Medium 10-99, Big 100+) to any of your 16+ pads.
+  - **Guaranteed Gift Audio:** Every gift (even a 1-coin Rose or rapid back-to-back streak) fires immediately with zero cooldown and never drops or plays silently.
+  - Sequential alert queue on `/overlay` (gifts are protected from eviction) with **Skip** and **Clear** controls.
 - **Built-in Chat Commands:**
-  - `!boom`, `!horn`, `!hype`, `!bruh`
+  - `!dog`, `!moo`, `!cat`, `!frog`, `!quack`, `!goat`, `!fart`, `!boom`, `!horn`, `!bruh`
 - **Live `fhilo.io` Opportunity Radar:**
-  - Viewers type `!hackathon`, `!job`, or `!grant` (with optional region like `!hackathon global` or `!job UK`) to pull a live opportunity card from `https://www.fhilo.io/api/discover` straight onto your stream. Toggle on/off anytime in Stream Settings.
+  - Viewers type `!hackathon`, `!job`, or `!grant` (with optional region like `!hackathon global` or `!job UK`) to pull a live opportunity card from `https://www.fhilo.io/api/discover` straight onto your stream. Toggle on/off anytime at the bottom of the activity feed.
 
 ## Running Tests
 

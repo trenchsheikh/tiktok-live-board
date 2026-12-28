@@ -69,33 +69,61 @@ test("like milestones and goal rollover trigger properly", async () => {
   assert.equal(r3.stats.goalTarget, 200);
 });
 
-test("gift ignores incomplete streak updates and maps tiers and overrides", async () => {
+test("every gift fires immediately with zero cooldown and guaranteed sound", async () => {
   const { engine, store } = createTestEngine();
 
-  const streak = await engine.handleEvent({
+  // Streakable Rose fires IMMEDIATELY on repeatEnd: false
+  const firstStreak = await engine.handleEvent({
     type: "gift",
     user: "sam",
     giftName: "Rose",
+    giftId: 5655,
+    groupId: "g1",
     giftType: 1,
-    repeatCount: 2,
+    repeatCount: 1,
     repeatEnd: false,
     diamondCount: 1,
   });
-  assert.equal(streak.alerts.length, 0);
-  assert.equal(streak.stats.sessionGifts, 0);
+  assert.equal(firstStreak.alerts.length, 1);
+  assert.equal(firstStreak.alerts[0].padId, "vine-boom");
+  assert.equal(firstStreak.stats.sessionGifts, 1);
+  assert.equal(firstStreak.stats.sessionCoins, 1);
 
-  const small = await engine.handleEvent({
+  // Follow-up repeatEnd: true with same count does NOT double-fire
+  const dupEnd = await engine.handleEvent({
     type: "gift",
     user: "sam",
     giftName: "Rose",
+    giftId: 5655,
+    groupId: "g1",
     giftType: 1,
-    repeatCount: 2,
+    repeatCount: 1,
     repeatEnd: true,
     diamondCount: 1,
   });
-  assert.equal(small.alerts.length, 1);
-  assert.equal(small.alerts[0].padId, "vine-boom");
-  assert.equal(small.stats.sessionCoins, 2);
+  assert.equal(dupEnd.alerts.length, 0);
+  assert.equal(dupEnd.stats.sessionGifts, 1);
+
+  // Rapid back-to-back Roses from the same user (0ms apart) BOTH fire
+  const roseA = await engine.handleEvent({
+    type: "gift",
+    user: "sam",
+    giftName: "Rose",
+    repeatCount: 1,
+    repeatEnd: true,
+    diamondCount: 1,
+  });
+  const roseB = await engine.handleEvent({
+    type: "gift",
+    user: "sam",
+    giftName: "Rose",
+    repeatCount: 1,
+    repeatEnd: true,
+    diamondCount: 1,
+  });
+  assert.equal(roseA.alerts.length, 1);
+  assert.equal(roseB.alerts.length, 1);
+  assert.equal(roseB.stats.sessionGifts, 3);
 
   const big = await engine.handleEvent({
     type: "gift",
@@ -106,8 +134,8 @@ test("gift ignores incomplete streak updates and maps tiers and overrides", asyn
     diamondCount: 1000,
   });
   assert.equal(big.alerts.length, 1);
-  assert.equal(big.alerts[0].padId, "dramatic-sting");
-  assert.equal(big.stats.sessionCoins, 1002);
+  assert.equal(big.alerts[0].padId, "goat-scream");
+  assert.equal(big.stats.sessionCoins, 1003);
 
   // Override Rose to bruh-drop
   store.update({ rules: { giftOverrides: { Rose: "bruh-drop" } } });
@@ -120,11 +148,49 @@ test("gift ignores incomplete streak updates and maps tiers and overrides", asyn
     diamondCount: 1,
   });
   assert.equal(overridden.alerts[0].padId, "bruh-drop");
+
+  // Even when autoReactEnabled is false and pad sound is "none", gifts STILL fire with real audio
+  const silentPad = store.addPad({
+    name: "Silent Test",
+    soundId: "none",
+    caption: "Shh",
+  });
+  store.update({
+    autoReactEnabled: false,
+    rules: {
+      giftSmall: { enabled: false, padId: silentPad.id },
+      giftOverrides: { Rose: silentPad.id },
+    },
+  });
+  const forced = await engine.handleEvent({
+    type: "gift",
+    user: "ninja",
+    giftName: "Rose",
+    repeatCount: 1,
+    repeatEnd: true,
+    diamondCount: 1,
+  });
+  assert.equal(forced.alerts.length, 1);
+  assert.notEqual(forced.alerts[0].soundId, "none");
+  assert.equal(forced.alerts[0].soundId, "vine_boom");
 });
 
-test("chat commands and fhilo radar commands emit alerts", async () => {
-  const { engine } = createTestEngine();
+test("chat commands, animal sounds, and fhilo radar commands emit alerts", async () => {
+  const { engine, store, advance } = createTestEngine();
 
+  const dog = await engine.handleEvent({ type: "chat", user: "u1", comment: "!dog" });
+  assert.equal(dog.alerts.length, 1);
+  assert.equal(dog.alerts[0].padId, "dog-bark");
+
+  const moo = await engine.handleEvent({ type: "chat", user: "u2", comment: "!moo" });
+  assert.equal(moo.alerts.length, 1);
+  assert.equal(moo.alerts[0].padId, "cow-moo");
+
+  const frog = await engine.handleEvent({ type: "chat", user: "u3", comment: "!frog" });
+  assert.equal(frog.alerts.length, 1);
+  assert.equal(frog.alerts[0].padId, "frog-ribbit");
+
+  advance(3000);
   const boom = await engine.handleEvent({
     type: "chat",
     user: "tester",
@@ -141,8 +207,18 @@ test("chat commands and fhilo radar commands emit alerts", async () => {
   });
   assert.equal(radar.alerts.length, 1);
   assert.equal(radar.alerts[0].type, "radar");
+  assert.equal(radar.alerts[0].soundId, "radar_ping");
   assert.equal(radar.alerts[0].radar.title, "Open Agentic Web Challenge");
   assert.equal(radar.alerts[0].radar.region, "UK");
+
+  // Force goal target update works mid-session (both raising and lowering)
+  await engine.handleEvent({ type: "like", user: "fan", likeCount: 25 });
+  store.update({ goal: { target: 250, step: 250 } });
+  engine.syncGoalTarget(true);
+  assert.equal(engine.getStats().goalTarget, 250);
+  store.update({ goal: { target: 1000, step: 1000 } });
+  engine.syncGoalTarget(true);
+  assert.equal(engine.getStats().goalTarget, 1000);
 });
 
 test("manual trigger fires even when auto-react is disabled", async () => {

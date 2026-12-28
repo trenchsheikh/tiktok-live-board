@@ -13,6 +13,7 @@ export class DecisionEngine {
     this.fhiloLookup = options.fhiloLookup || lookupFhiloOpportunity;
     this.now = options.now || (() => Date.now());
     this.lastFiredAt = new Map();
+    this.giftStreaks = new Map();
     this.eventLog = [];
     this.stats = this.createInitialStats();
     this.lastLikeMilestone = 0;
@@ -39,11 +40,9 @@ export class DecisionEngine {
     return [...this.eventLog];
   }
 
-  syncGoalTarget() {
-    const cfgTarget = this.configStore.get().goal?.target || 500;
-    if (this.stats.goalProgress === 0) {
-      this.stats.goalTarget = cfgTarget;
-    } else if (this.stats.goalTarget < cfgTarget) {
+  syncGoalTarget(force = false) {
+    const cfgTarget = Math.max(10, Math.round(Number(this.configStore.get().goal?.target) || 500));
+    if (force || this.stats.goalProgress === 0 || this.stats.goalTarget < cfgTarget) {
       this.stats.goalTarget = cfgTarget;
     }
   }
@@ -52,6 +51,7 @@ export class DecisionEngine {
     this.stats = this.createInitialStats();
     this.lastLikeMilestone = 0;
     this.lastFiredAt.clear();
+    this.giftStreaks.clear();
     return this.getStats();
   }
 
@@ -245,66 +245,93 @@ export class DecisionEngine {
       }
 
       case "gift": {
-        // Skip intermediate streak updates when TikTok sends repeatEnd === false
-        if (event.repeatEnd === false && Number(event.giftType) === 1) {
-          return { alerts, event: null, stats: this.getStats() };
-        }
         const giftName = String(event.giftName || "Gift").slice(0, 60);
-        const count = Math.max(1, Math.round(Number(event.repeatCount) || 1));
+        const repeatCount = Math.max(1, Math.round(Number(event.repeatCount) || 1));
         const diamondCount = Math.max(1, Math.round(Number(event.diamondCount) || 1));
-        const totalCoins = diamondCount * count;
+        const isStreak = Number(event.giftType) === 1 || event.repeatEnd === false || Boolean(event.groupId);
+        const streakKey = `${user}:${event.giftId || giftName}:${event.groupId || "streak"}`;
+        const currentTime = this.now();
 
-        this.stats.sessionGifts += count;
+        let deltaCount = repeatCount;
+        if (isStreak) {
+          const prev = this.giftStreaks.get(streakKey);
+          const isRecent = prev && currentTime - prev.at < 10_000;
+          if (event.repeatEnd === true && isRecent && repeatCount <= prev.lastCount) {
+            // Already fired alert + sound for this exact streak total
+            this.giftStreaks.delete(streakKey);
+            return { alerts, event: null, stats: this.getStats() };
+          }
+          if (event.repeatEnd === false && isRecent && repeatCount > prev.lastCount) {
+            deltaCount = repeatCount - prev.lastCount;
+          } else if (event.repeatEnd === true && isRecent && repeatCount > prev.lastCount) {
+            deltaCount = repeatCount - prev.lastCount;
+          }
+          if (event.repeatEnd === true) {
+            this.giftStreaks.delete(streakKey);
+          } else {
+            this.giftStreaks.set(streakKey, { lastCount: repeatCount, at: currentTime });
+          }
+        }
+
+        const totalCoins = diamondCount * deltaCount;
+        this.stats.sessionGifts += deltaCount;
         this.stats.sessionCoins += totalCoins;
 
-        let triggered = null;
-        if (cfg.autoReactEnabled) {
-          const overridePadId =
-            cfg.rules.giftOverrides?.[giftName] ||
-            Object.entries(cfg.rules.giftOverrides || {}).find(
-              ([name]) => name.toLowerCase() === giftName.toLowerCase()
-            )?.[1];
+        const overridePadId =
+          cfg.rules.giftOverrides?.[giftName] ||
+          Object.entries(cfg.rules.giftOverrides || {}).find(
+            ([name]) => name.toLowerCase() === giftName.toLowerCase()
+          )?.[1];
 
-          let tierKey = "giftSmall";
-          let badge = `${count}x ${giftName.toUpperCase()}`;
-          if (totalCoins >= 100) {
-            tierKey = "giftBig";
-            badge = `MEGA GIFT (${totalCoins} COINS)`;
-          } else if (totalCoins >= 10) {
-            tierKey = "giftMedium";
-            badge = `${count}x ${giftName.toUpperCase()} (${totalCoins})`;
-          }
-
-          const rule = cfg.rules[tierKey];
-          const chosenPadId = overridePadId || rule?.padId;
-          const enabled = overridePadId ? true : Boolean(rule?.enabled);
-
-          if (enabled && chosenPadId && !this.isOnCooldown(`gift:${user}:${giftName}`)) {
-            const pad = this.findPad(chosenPadId);
-            if (pad) {
-              alerts.push(
-                this.buildAlertFromPad(pad, {
-                  type: "gift",
-                  user,
-                  badge,
-                  caption: renderTemplate(rule?.template || "@{user} sent {count}x {gift}!", {
-                    user,
-                    gift: giftName,
-                    count,
-                    coins: totalCoins,
-                  }),
-                })
-              );
-              triggered = pad.name;
-            }
-          }
+        let tierKey = "giftSmall";
+        let badge = `${deltaCount}x ${giftName.toUpperCase()}`;
+        if (totalCoins >= 100) {
+          tierKey = "giftBig";
+          badge = `MEGA GIFT (${totalCoins} COINS)`;
+        } else if (totalCoins >= 10) {
+          tierKey = "giftMedium";
+          badge = `${deltaCount}x ${giftName.toUpperCase()} (${totalCoins})`;
         }
+
+        const rule = cfg.rules[tierKey];
+        const chosenPadId = overridePadId || rule?.padId || "vine-boom";
+        const pad =
+          this.findPad(chosenPadId) ||
+          this.findPad("vine-boom") || {
+            id: "vine-boom",
+            name: "Vine Boom",
+            emoji: "BOOM",
+            soundId: "vine_boom",
+            audioUrl: null,
+            mediaType: "builtin",
+            mediaId: "vine_boom",
+            mediaUrl: null,
+            color: "#0645f5",
+            durationMs: 2800,
+          };
+
+        const alert = this.buildAlertFromPad(pad, {
+          type: "gift",
+          user,
+          badge,
+          caption: renderTemplate(rule?.template || "@{user} sent {count}x {gift}!", {
+            user,
+            gift: giftName,
+            count: deltaCount,
+            coins: totalCoins,
+          }),
+        });
+        // Guarantee a gift can NEVER be silent even if mapped to a silent pad
+        if ((!alert.soundId || alert.soundId === "none") && !alert.audioUrl) {
+          alert.soundId = "vine_boom";
+        }
+        alerts.push(alert);
 
         logged = this.recordEvent({
           kind: "gift",
           user,
-          summary: `@${user} sent ${count}x ${giftName} (${totalCoins} coins)`,
-          triggered,
+          summary: `@${user} sent ${deltaCount}x ${giftName} (${totalCoins} coins)`,
+          triggered: pad.name,
         });
         break;
       }
@@ -343,20 +370,29 @@ export class DecisionEngine {
           if (!this.isOnCooldown(`radar:${cmd}:${user}`)) {
             const item = await this.fhiloLookup(query, radarKinds[cmd]);
             if (item) {
-              const radarPad = this.findPad("radar-ping");
-              if (radarPad) {
-                alerts.push(
-                  this.buildAlertFromPad(radarPad, {
-                    type: "radar",
-                    user,
-                    badge: `FHILO ${item.region}`,
-                    caption: item.title,
-                    durationMs: 5600,
-                    radar: item,
-                  })
-                );
-                triggered = `Radar: ${item.title}`;
-              }
+              const radarPad = {
+                id: "radar-ping",
+                name: "Radar Ping",
+                emoji: "SCAN",
+                soundId: "radar_ping",
+                audioUrl: null,
+                mediaType: "builtin",
+                mediaId: "radar_ping",
+                mediaUrl: null,
+                color: "#0645f5",
+                durationMs: 5600,
+              };
+              alerts.push(
+                this.buildAlertFromPad(radarPad, {
+                  type: "radar",
+                  user,
+                  badge: `FHILO ${item.region}`,
+                  caption: item.title,
+                  durationMs: 5600,
+                  radar: item,
+                })
+              );
+              triggered = `Radar: ${item.title}`;
             }
           }
         } else if (cfg.autoReactEnabled && cfg.rules.chatCommands?.[cmd]) {

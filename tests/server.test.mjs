@@ -41,7 +41,7 @@ test("serves deck/overlay HTML, REST state, custom pads, config, and upload vali
   try {
     const deckRes = await fetch(`${srv.baseUrl}/deck`);
     assert.equal(deckRes.status, 200);
-    assert.match(await deckRes.text(), /TikTok Live Board/);
+    assert.match(await deckRes.text(), /Live Board/);
 
     const overlayRes = await fetch(`${srv.baseUrl}/overlay`);
     assert.equal(overlayRes.status, 200);
@@ -49,7 +49,7 @@ test("serves deck/overlay HTML, REST state, custom pads, config, and upload vali
 
     const stateRes = await fetch(`${srv.baseUrl}/api/state`);
     const state = await stateRes.json();
-    assert.equal(state.config.pads.length, 8);
+    assert.equal(state.config.pads.length, 16);
     assert.equal(state.connection.state, "disconnected");
 
     // Add custom pad
@@ -67,15 +67,21 @@ test("serves deck/overlay HTML, REST state, custom pads, config, and upload vali
     const added = await addRes.json();
     assert.equal(added.pad.name, "Test Meme");
 
-    // Update config
+    // Update config + Like Goal target
+    await fetch(`${srv.baseUrl}/api/simulate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ scenario: "likes" }),
+    });
     const cfgRes = await fetch(`${srv.baseUrl}/api/config`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ volume: 0.5, cooldownMs: 1000 }),
+      body: JSON.stringify({ volume: 0.5, cooldownMs: 1000, goal: { target: 250, step: 250 } }),
     });
     const cfgData = await cfgRes.json();
     assert.equal(cfgData.config.volume, 0.5);
     assert.equal(cfgData.config.cooldownMs, 1000);
+    assert.equal(cfgData.stats.goalTarget, 250);
 
     // Reject unsupported upload extension
     const badForm = new FormData();

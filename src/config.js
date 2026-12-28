@@ -3,16 +3,166 @@ import path from "node:path";
 
 export const DEFAULT_PADS = [
   {
+    id: "dog-bark",
+    name: "Dog Bark",
+    emoji: "WOOF",
+    triggerHint: "!dog",
+    soundId: "dog_bark",
+    audioUrl: null,
+    mediaType: "builtin",
+    mediaId: "dog_bark",
+    mediaUrl: null,
+    caption: "WOOF WOOF!",
+    durationMs: 2600,
+    color: "#0645f5",
+    builtin: true,
+  },
+  {
+    id: "cow-moo",
+    name: "Cow Moo",
+    emoji: "MOO",
+    triggerHint: "!moo",
+    soundId: "cow_moo",
+    audioUrl: null,
+    mediaType: "builtin",
+    mediaId: "cow_moo",
+    mediaUrl: null,
+    caption: "MOOOOOO!",
+    durationMs: 3000,
+    color: "#0039d6",
+    builtin: true,
+  },
+  {
+    id: "cat-meow",
+    name: "Cat Meow",
+    emoji: "MEOW",
+    triggerHint: "!cat",
+    soundId: "cat_meow",
+    audioUrl: null,
+    mediaType: "builtin",
+    mediaId: "cat_meow",
+    mediaUrl: null,
+    caption: "MEEE-OW!",
+    durationMs: 2600,
+    color: "#1d4ed8",
+    builtin: true,
+  },
+  {
+    id: "frog-ribbit",
+    name: "Frog Ribbit",
+    emoji: "RIBBIT",
+    triggerHint: "!frog",
+    soundId: "frog_ribbit",
+    audioUrl: null,
+    mediaType: "builtin",
+    mediaId: "frog_ribbit",
+    mediaUrl: null,
+    caption: "RIBBIT RIBBIT!",
+    durationMs: 2600,
+    color: "#2563eb",
+    builtin: true,
+  },
+  {
+    id: "duck-quack",
+    name: "Duck Quack",
+    emoji: "QUACK",
+    triggerHint: "!quack",
+    soundId: "duck_quack",
+    audioUrl: null,
+    mediaType: "builtin",
+    mediaId: "duck_quack",
+    mediaUrl: null,
+    caption: "QUACK QUACK!",
+    durationMs: 2400,
+    color: "#0a43ed",
+    builtin: true,
+  },
+  {
+    id: "rooster-crow",
+    name: "Rooster Crow",
+    emoji: "CROW",
+    triggerHint: "Manual",
+    soundId: "rooster_crow",
+    audioUrl: null,
+    mediaType: "builtin",
+    mediaId: "rooster_crow",
+    mediaUrl: null,
+    caption: "WAKE UP CHAT!",
+    durationMs: 3200,
+    color: "#1e40af",
+    builtin: true,
+  },
+  {
+    id: "goat-scream",
+    name: "Goat Scream",
+    emoji: "GOAT",
+    triggerHint: "Big Gift / !goat",
+    soundId: "goat_scream",
+    audioUrl: null,
+    mediaType: "builtin",
+    mediaId: "goat_scream",
+    mediaUrl: null,
+    caption: "AAAAHHHH!",
+    durationMs: 3200,
+    color: "#0645f5",
+    builtin: true,
+  },
+  {
+    id: "fart-poot",
+    name: "Fart Poot",
+    emoji: "PFFFT",
+    triggerHint: "!fart",
+    soundId: "fart_poot",
+    audioUrl: null,
+    mediaType: "builtin",
+    mediaId: "fart_poot",
+    mediaUrl: null,
+    caption: "Who did that?!",
+    durationMs: 2600,
+    color: "#1e3a8a",
+    builtin: true,
+  },
+  {
+    id: "sad-trombone",
+    name: "Sad Trombone",
+    emoji: "WAH",
+    triggerHint: "Manual",
+    soundId: "sad_trombone",
+    audioUrl: null,
+    mediaType: "builtin",
+    mediaId: "sad_trombone",
+    mediaUrl: null,
+    caption: "Wah wah wah waaaah...",
+    durationMs: 3600,
+    color: "#172554",
+    builtin: true,
+  },
+  {
+    id: "boing",
+    name: "Cartoon Boing",
+    emoji: "BOING",
+    triggerHint: "Manual",
+    soundId: "boing",
+    audioUrl: null,
+    mediaType: "builtin",
+    mediaId: "boing",
+    mediaUrl: null,
+    caption: "BOING!",
+    durationMs: 2400,
+    color: "#2563eb",
+    builtin: true,
+  },
+  {
     id: "vine-boom",
     name: "Vine Boom",
     emoji: "BOOM",
-    triggerHint: "Small gift / !boom",
+    triggerHint: "Small Gift / !boom",
     soundId: "vine_boom",
     audioUrl: null,
     mediaType: "builtin",
     mediaId: "vine_boom",
     mediaUrl: null,
-    caption: "BOOM! Thanks for the gift!",
+    caption: "BOOM!",
     durationMs: 2800,
     color: "#0645f5",
     builtin: true,
@@ -21,7 +171,7 @@ export const DEFAULT_PADS = [
     id: "airhorn",
     name: "MLG Airhorn",
     emoji: "HORN",
-    triggerHint: "Medium gift / !horn",
+    triggerHint: "Med Gift / !horn",
     soundId: "airhorn",
     audioUrl: null,
     mediaType: "builtin",
@@ -30,6 +180,21 @@ export const DEFAULT_PADS = [
     caption: "AIRHORN ALERT!",
     durationMs: 3200,
     color: "#0039d6",
+    builtin: true,
+  },
+  {
+    id: "bruh-drop",
+    name: "Bruh Drop",
+    emoji: "BRUH",
+    triggerHint: "!bruh",
+    soundId: "bruh_drop",
+    audioUrl: null,
+    mediaType: "builtin",
+    mediaId: "bruh_drop",
+    mediaUrl: null,
+    caption: "Bruh moment.",
+    durationMs: 2600,
+    color: "#1e3a8a",
     builtin: true,
   },
   {
@@ -63,66 +228,43 @@ export const DEFAULT_PADS = [
     builtin: true,
   },
   {
-    id: "radar-ping",
-    name: "Radar Ping",
-    emoji: "SCAN",
-    triggerHint: "!job / !hackathon / !grant",
-    soundId: "radar_ping",
-    audioUrl: null,
-    mediaType: "builtin",
-    mediaId: "radar_ping",
-    mediaUrl: null,
-    caption: "Live fhilo.io opportunity found!",
-    durationMs: 5200,
-    color: "#0a43ed",
-    builtin: true,
-  },
-  {
     id: "crowd-cheer",
     name: "Crowd Cheer",
     emoji: "GOAL",
-    triggerHint: "Goal Reached / !hype",
+    triggerHint: "Goal Reached",
     soundId: "crowd_cheer",
     audioUrl: null,
     mediaType: "builtin",
     mediaId: "crowd_cheer",
     mediaUrl: null,
-    caption: "GOAL SMASHED! Let's go!",
-    durationMs: 4200,
+    caption: "GOAL SMASHED!",
+    durationMs: 4000,
     color: "#0645f5",
     builtin: true,
   },
-  {
-    id: "dramatic-sting",
-    name: "Dramatic Sting",
-    emoji: "MEGA",
-    triggerHint: "Big Gift (100+ coins)",
-    soundId: "dramatic_sting",
-    audioUrl: null,
-    mediaType: "builtin",
-    mediaId: "dramatic_sting",
-    mediaUrl: null,
-    caption: "LEGENDARY GIFT DROP!",
-    durationMs: 4000,
-    color: "#0a1a42",
-    builtin: true,
-  },
-  {
-    id: "bruh-drop",
-    name: "Bruh Drop",
-    emoji: "BRUH",
-    triggerHint: "Manual / !bruh",
-    soundId: "bruh_drop",
-    audioUrl: null,
-    mediaType: "builtin",
-    mediaId: "bruh_drop",
-    mediaUrl: null,
-    caption: "Bruh moment certified.",
-    durationMs: 2600,
-    color: "#1e3a8a",
-    builtin: true,
-  },
 ];
+
+export const VALID_SOUND_IDS = new Set([
+  "dog_bark",
+  "cow_moo",
+  "cat_meow",
+  "frog_ribbit",
+  "duck_quack",
+  "rooster_crow",
+  "goat_scream",
+  "fart_poot",
+  "sad_trombone",
+  "boing",
+  "vine_boom",
+  "airhorn",
+  "bruh_drop",
+  "level_up",
+  "coin_combo",
+  "crowd_cheer",
+  "radar_ping",
+  "dramatic_sting",
+  "none",
+]);
 
 export function createDefaultConfig() {
   return {
@@ -134,7 +276,7 @@ export function createDefaultConfig() {
     likeMilestoneStep: 50,
     goal: {
       enabled: true,
-      label: "Live AI Audit Unlock",
+      label: "Like Goal",
       target: 500,
       step: 500,
     },
@@ -167,14 +309,20 @@ export function createDefaultConfig() {
       },
       giftBig: {
         enabled: true,
-        padId: "dramatic-sting",
+        padId: "goat-scream",
         template: "LEGENDARY {count}x {gift} from @{user}!",
       },
       giftOverrides: {},
       chatCommands: {
+        "!dog": "dog-bark",
+        "!moo": "cow-moo",
+        "!cat": "cat-meow",
+        "!frog": "frog-ribbit",
+        "!quack": "duck-quack",
+        "!goat": "goat-scream",
+        "!fart": "fart-poot",
         "!boom": "vine-boom",
         "!horn": "airhorn",
-        "!hype": "crowd-cheer",
         "!bruh": "bruh-drop",
       },
     },
@@ -213,19 +361,8 @@ export function sanitizePad(input, fallbackId = null) {
     .replace(/[^a-z0-9-_]/g, "")
     .slice(0, 48);
   const id = rawId || `pad-${Date.now()}`;
-  const validSounds = new Set([
-    "vine_boom",
-    "airhorn",
-    "level_up",
-    "coin_combo",
-    "radar_ping",
-    "crowd_cheer",
-    "dramatic_sting",
-    "bruh_drop",
-    "none",
-  ]);
   const validMediaTypes = new Set(["builtin", "image", "video"]);
-  const soundId = validSounds.has(input?.soundId) ? input.soundId : "vine_boom";
+  const soundId = VALID_SOUND_IDS.has(input?.soundId) ? input.soundId : "vine_boom";
   const audioUrl = sanitizeMediaUrl(input?.audioUrl);
   const mediaUrl = sanitizeMediaUrl(input?.mediaUrl);
   let mediaType = validMediaTypes.has(input?.mediaType) ? input.mediaType : "builtin";
@@ -240,14 +377,18 @@ export function sanitizePad(input, fallbackId = null) {
     id,
     name: String(input?.name || "Custom Meme").trim().slice(0, 40) || "Custom Meme",
     emoji: String(input?.emoji || "MEME").trim().slice(0, 8) || "MEME",
-    triggerHint: String(input?.triggerHint || "Manual pad").trim().slice(0, 40),
+    triggerHint: String(input?.triggerHint || "Manual").trim().slice(0, 40),
     soundId,
     audioUrl,
     mediaType,
-    mediaId: validSounds.has(input?.mediaId) ? input.mediaId : soundId === "none" ? "vine_boom" : soundId,
+    mediaId: VALID_SOUND_IDS.has(input?.mediaId)
+      ? input.mediaId
+      : soundId === "none"
+        ? "vine_boom"
+        : soundId,
     mediaUrl,
     caption: String(input?.caption || "").trim().slice(0, 120),
-    durationMs: Math.round(clamp(input?.durationMs, 1000, 15000, 3200)),
+    durationMs: Math.round(clamp(input?.durationMs, 1000, 15000, 3000)),
     color,
     builtin: Boolean(input?.builtin),
   };
@@ -281,15 +422,15 @@ export function mergeConfig(base, patch) {
       enabled: patch.goal.enabled !== undefined ? Boolean(patch.goal.enabled) : next.goal.enabled,
       label:
         patch.goal.label !== undefined
-          ? String(patch.goal.label).trim().slice(0, 60) || "Live Like Goal"
+          ? String(patch.goal.label).trim().slice(0, 60) || "Like Goal"
           : next.goal.label,
       target:
         patch.goal.target !== undefined
-          ? Math.round(clamp(patch.goal.target, 10, 1000000, next.goal.target))
+          ? Math.round(clamp(patch.goal.target, 10, 10000000, next.goal.target))
           : next.goal.target,
       step:
         patch.goal.step !== undefined
-          ? Math.round(clamp(patch.goal.step, 10, 1000000, next.goal.step))
+          ? Math.round(clamp(patch.goal.step, 10, 10000000, next.goal.step))
           : next.goal.step,
     };
   }
@@ -390,11 +531,12 @@ export class ConfigStore {
   }
 
   addPad(padInput) {
-    const baseSlug = String(padInput?.name || "custom-meme")
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 28) || "meme";
+    const baseSlug =
+      String(padInput?.name || "custom-meme")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 28) || "meme";
     const existing = new Set(this.config.pads.map((p) => p.id));
     let id = padInput?.id && !existing.has(padInput.id) ? padInput.id : baseSlug;
     let i = 2;

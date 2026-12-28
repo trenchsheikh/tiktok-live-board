@@ -266,7 +266,8 @@ export function createApp(options = {}) {
 
   app.put("/api/config", (req, res) => {
     const config = configStore.update(req.body || {});
-    engine.syncGoalTarget();
+    const forceGoal = req.body?.goal?.target !== undefined;
+    engine.syncGoalTarget(forceGoal);
     const snapshot = getSnapshot();
     broadcast({ type: "state", ...snapshot });
     res.json({ ok: true, config, stats: snapshot.stats });

@@ -142,7 +142,14 @@ async function processQueue() {
 
 function enqueue(alert) {
   if (!alert) return;
-  if (queue.length >= 20) queue.shift();
+  if (queue.length >= 20) {
+    const dropIdx = queue.findIndex((item) => item.type !== "gift");
+    if (dropIdx >= 0) {
+      queue.splice(dropIdx, 1);
+    } else if (alert.type !== "gift") {
+      return;
+    }
+  }
   queue.push(alert);
   void processQueue();
 }

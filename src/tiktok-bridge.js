@@ -77,6 +77,7 @@ export class TikTokBridge {
           giftDetails?.name ||
           `Gift ${data?.giftId || ""}`.trim(),
         giftId: data?.giftId,
+        groupId: data?.groupId,
         giftType: data?.giftType ?? giftDetails?.giftType ?? 0,
         repeatCount: Number(data?.repeatCount) || 1,
         repeatEnd: data?.repeatEnd,

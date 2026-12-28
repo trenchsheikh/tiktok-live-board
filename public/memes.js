@@ -1,5 +1,102 @@
-// Renders uploaded GIF/image/MP4 media or crisp animated built-in SVG meme cards.
+// Crisp animated SVG meme graphics for built-in sounds + uploaded GIF/video renderer.
 const BUILTIN_SVGS = {
+  dog_bark: `
+    <svg viewBox="0 0 120 120" class="meme-svg meme-bounce" aria-hidden="true">
+      <ellipse cx="28" cy="54" rx="14" ry="26" transform="rotate(14 28 54)" fill="#172554"/>
+      <ellipse cx="92" cy="54" rx="14" ry="26" transform="rotate(-14 92 54)" fill="#172554"/>
+      <circle cx="60" cy="60" r="34" fill="#eef3ff" stroke="#0645f5" stroke-width="5"/>
+      <circle cx="47" cy="54" r="5" fill="#0b1224"/>
+      <circle cx="73" cy="54" r="5" fill="#0b1224"/>
+      <ellipse cx="60" cy="68" rx="9" ry="7" fill="#0b1224"/>
+      <path d="M52 78 Q60 88 68 78" fill="none" stroke="#0645f5" stroke-width="5" stroke-linecap="round"/>
+      <path d="M98 30 L110 22 M102 42 L114 40" stroke="#0645f5" stroke-width="4" stroke-linecap="round"/>
+    </svg>`,
+  cow_moo: `
+    <svg viewBox="0 0 120 120" class="meme-svg meme-wobble" aria-hidden="true">
+      <path d="M32 34 Q24 18 40 24" fill="none" stroke="#93b4ff" stroke-width="6" stroke-linecap="round"/>
+      <path d="M88 34 Q96 18 80 24" fill="none" stroke="#93b4ff" stroke-width="6" stroke-linecap="round"/>
+      <rect x="26" y="30" width="68" height="62" rx="22" fill="#ffffff" stroke="#0645f5" stroke-width="5"/>
+      <circle cx="40" cy="46" r="10" fill="#0b1224"/>
+      <circle cx="80" cy="58" r="8" fill="#0b1224"/>
+      <circle cx="46" cy="56" r="4.5" fill="#0b1224"/>
+      <circle cx="74" cy="56" r="4.5" fill="#0b1224"/>
+      <rect x="34" y="68" width="52" height="24" rx="12" fill="#dbeafe" stroke="#0645f5" stroke-width="3"/>
+      <circle cx="50" cy="80" r="4" fill="#0b1224"/>
+      <circle cx="70" cy="80" r="4" fill="#0b1224"/>
+    </svg>`,
+  cat_meow: `
+    <svg viewBox="0 0 120 120" class="meme-svg meme-bounce" aria-hidden="true">
+      <polygon points="30,52 26,20 52,36" fill="#0645f5"/>
+      <polygon points="90,52 94,20 68,36" fill="#0645f5"/>
+      <circle cx="60" cy="64" r="32" fill="#eef3ff" stroke="#0645f5" stroke-width="5"/>
+      <circle cx="47" cy="58" r="5" fill="#0b1224"/>
+      <circle cx="73" cy="58" r="5" fill="#0b1224"/>
+      <polygon points="60,66 54,72 66,72" fill="#0645f5"/>
+      <path d="M20 64 H38 M20 72 H38 M82 64 H100 M82 72 H100" stroke="#0b1224" stroke-width="3" stroke-linecap="round"/>
+      <path d="M52 78 Q60 84 68 78" fill="none" stroke="#0b1224" stroke-width="3.5" stroke-linecap="round"/>
+    </svg>`,
+  frog_ribbit: `
+    <svg viewBox="0 0 120 120" class="meme-svg meme-pop" aria-hidden="true">
+      <circle cx="38" cy="36" r="14" fill="#0645f5"/>
+      <circle cx="82" cy="36" r="14" fill="#0645f5"/>
+      <circle cx="38" cy="36" r="6" fill="#ffffff"/>
+      <circle cx="82" cy="36" r="6" fill="#ffffff"/>
+      <circle cx="38" cy="36" r="3" fill="#0b1224"/>
+      <circle cx="82" cy="36" r="3" fill="#0b1224"/>
+      <ellipse cx="60" cy="68" rx="40" ry="30" fill="#2563eb"/>
+      <path d="M36 72 Q60 88 84 72" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="34" cy="68" r="6" fill="#93b4ff" opacity="0.7"/>
+      <circle cx="86" cy="68" r="6" fill="#93b4ff" opacity="0.7"/>
+    </svg>`,
+  duck_quack: `
+    <svg viewBox="0 0 120 120" class="meme-svg meme-wobble" aria-hidden="true">
+      <circle cx="56" cy="56" r="30" fill="#ffffff" stroke="#0645f5" stroke-width="5"/>
+      <circle cx="48" cy="48" r="5" fill="#0b1224"/>
+      <circle cx="64" cy="48" r="5" fill="#0b1224"/>
+      <ellipse cx="78" cy="64" rx="22" ry="11" fill="#0645f5"/>
+      <line x1="62" y1="64" x2="96" y2="64" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+      <path d="M52 24 Q60 12 68 24" fill="none" stroke="#0645f5" stroke-width="5" stroke-linecap="round"/>
+    </svg>`,
+  rooster_crow: `
+    <svg viewBox="0 0 120 120" class="meme-svg meme-shake" aria-hidden="true">
+      <path d="M44 34 C44 18 56 18 58 28 C62 16 74 18 72 34 Z" fill="#0645f5"/>
+      <circle cx="58" cy="60" r="28" fill="#eef3ff" stroke="#0645f5" stroke-width="5"/>
+      <circle cx="50" cy="54" r="4.5" fill="#0b1224"/>
+      <polygon points="84,54 106,62 84,70" fill="#0645f5"/>
+      <path d="M18 44 L30 50 M14 60 L28 60 M18 76 L30 70" stroke="#93b4ff" stroke-width="4" stroke-linecap="round"/>
+    </svg>`,
+  goat_scream: `
+    <svg viewBox="0 0 120 120" class="meme-svg meme-shake" aria-hidden="true">
+      <path d="M36 32 Q24 14 48 22" fill="none" stroke="#0b1224" stroke-width="6" stroke-linecap="round"/>
+      <path d="M84 32 Q96 14 72 22" fill="none" stroke="#0b1224" stroke-width="6" stroke-linecap="round"/>
+      <rect x="30" y="30" width="60" height="62" rx="20" fill="#ffffff" stroke="#0645f5" stroke-width="5"/>
+      <circle cx="46" cy="49" r="5" fill="#0b1224"/>
+      <circle cx="74" cy="49" r="5" fill="#0b1224"/>
+      <ellipse cx="60" cy="72" rx="14" ry="12" fill="#0645f5"/>
+      <text x="60" y="76" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="900" font-family="Inter,Arial,sans-serif">AHH</text>
+    </svg>`,
+  fart_poot: `
+    <svg viewBox="0 0 120 120" class="meme-svg meme-pop" aria-hidden="true">
+      <circle cx="42" cy="64" r="22" fill="#93b4ff"/>
+      <circle cx="64" cy="52" r="24" fill="#60a5fa"/>
+      <circle cx="80" cy="68" r="20" fill="#0645f5"/>
+      <path d="M18 68 Q32 60 44 68" fill="none" stroke="#0b1224" stroke-width="4" stroke-linecap="round"/>
+      <text x="62" y="64" text-anchor="middle" fill="#ffffff" font-size="16" font-weight="900" font-family="Inter,Arial,sans-serif">POOT</text>
+    </svg>`,
+  sad_trombone: `
+    <svg viewBox="0 0 120 120" class="meme-svg meme-wobble" aria-hidden="true">
+      <rect x="20" y="42" width="54" height="10" rx="5" fill="#0645f5"/>
+      <rect x="30" y="64" width="64" height="10" rx="5" fill="#0b1224"/>
+      <path d="M22 47 C10 47 10 69 22 69" fill="none" stroke="#0645f5" stroke-width="6"/>
+      <polygon points="72,34 102,22 102,68 72,56" fill="#0645f5"/>
+      <circle cx="96" cy="84" r="5" fill="#93b4ff"/>
+      <circle cx="82" cy="96" r="4" fill="#60a5fa"/>
+    </svg>`,
+  boing: `
+    <svg viewBox="0 0 120 120" class="meme-svg meme-bounce" aria-hidden="true">
+      <path d="M24 88 Q42 26 52 84 Q66 20 76 84 Q88 28 98 86" fill="none" stroke="#0645f5" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="60" cy="24" r="10" fill="#0b1224"/>
+    </svg>`,
   vine_boom: `
     <svg viewBox="0 0 120 120" class="meme-svg meme-boom" aria-hidden="true">
       <circle cx="60" cy="60" r="48" fill="#0645f5" opacity="0.18"/>
@@ -54,6 +151,10 @@ const BUILTIN_SVGS = {
     </svg>`,
 };
 
+export function getMemeSvg(mediaId) {
+  return BUILTIN_SVGS[mediaId] || BUILTIN_SVGS.vine_boom;
+}
+
 export function createMemeVisual(alert) {
   const wrap = document.createElement("div");
   wrap.className = "meme-visual";
@@ -79,6 +180,6 @@ export function createMemeVisual(alert) {
     return wrap;
   }
 
-  wrap.innerHTML = BUILTIN_SVGS[alert.mediaId] || BUILTIN_SVGS.vine_boom;
+  wrap.innerHTML = getMemeSvg(alert.mediaId);
   return wrap;
 }

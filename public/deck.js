@@ -1,4 +1,5 @@
 import { playAlertSound, BUILTIN_SOUND_OPTIONS } from "./synth.js";
+import { getMemeSvg } from "./memes.js";
 
 const RULE_LABELS = {
   follow: "New Follow",
@@ -23,29 +24,28 @@ const els = {
   disconnectBtn: document.getElementById("disconnect-btn"),
   statusPill: document.getElementById("status-pill"),
   copyOverlayBtn: document.getElementById("copy-overlay-btn"),
-  toast: document.getElementById("toast"),
+  volumeRange: document.getElementById("volume-range"),
+  volumeReadout: document.getElementById("volume-readout"),
   statViewers: document.getElementById("stat-viewers"),
   statLikes: document.getElementById("stat-likes"),
   statFollows: document.getElementById("stat-follows"),
   statGifts: document.getElementById("stat-gifts"),
+  resetStatsBtn: document.getElementById("reset-stats-btn"),
+  goalForm: document.getElementById("goal-form"),
+  goalLabelDisplay: document.getElementById("goal-label-display"),
   statGoalText: document.getElementById("stat-goal-text"),
   statGoalFill: document.getElementById("stat-goal-fill"),
-  resetStatsBtn: document.getElementById("reset-stats-btn"),
-  padGrid: document.getElementById("pad-grid"),
+  inlineGoalTarget: document.getElementById("inline-goal-target"),
   skipBtn: document.getElementById("skip-btn"),
   clearBtn: document.getElementById("clear-btn"),
-  volumeRange: document.getElementById("volume-range"),
-  volumeReadout: document.getElementById("volume-readout"),
-  cooldownInput: document.getElementById("cooldown-input"),
-  likeStepInput: document.getElementById("like-step-input"),
-  goalLabelInput: document.getElementById("goal-label-input"),
-  goalTargetInput: document.getElementById("goal-target-input"),
+  padGrid: document.getElementById("pad-grid"),
+  padCount: document.getElementById("pad-count"),
+  eventLog: document.getElementById("event-log"),
   autoReactToggle: document.getElementById("auto-react-toggle"),
   goalEnabledToggle: document.getElementById("goal-enabled-toggle"),
   radarToggle: document.getElementById("radar-toggle"),
-  rulesList: document.getElementById("rules-list"),
-  saveSettingsBtn: document.getElementById("save-settings-btn"),
-  eventLog: document.getElementById("event-log"),
+  toast: document.getElementById("toast"),
+  // Add Pad Modal
   openAddPadBtn: document.getElementById("open-add-pad-btn"),
   padModal: document.getElementById("pad-modal"),
   closeModalBtn: document.getElementById("close-modal-btn"),
@@ -61,6 +61,16 @@ const els = {
   padMediaStatus: document.getElementById("pad-media-status"),
   padAudioStatus: document.getElementById("pad-audio-status"),
   createPadBtn: document.getElementById("create-pad-btn"),
+  // Settings Modal
+  openSettingsBtn: document.getElementById("open-settings-btn"),
+  settingsModal: document.getElementById("settings-modal"),
+  closeSettingsBtn: document.getElementById("close-settings-btn"),
+  cancelSettingsBtn: document.getElementById("cancel-settings-btn"),
+  goalLabelInput: document.getElementById("goal-label-input"),
+  cooldownInput: document.getElementById("cooldown-input"),
+  likeStepInput: document.getElementById("like-step-input"),
+  rulesList: document.getElementById("rules-list"),
+  saveSettingsBtn: document.getElementById("save-settings-btn"),
 };
 
 let toastTimer = null;
@@ -70,7 +80,7 @@ function showToast(text) {
   if (toastTimer) clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
     els.toast.hidden = true;
-  }, 2600);
+  }, 2200);
 }
 
 async function api(url, options = {}) {
@@ -103,15 +113,15 @@ function renderConnection() {
     els.connectBtn.hidden = true;
     els.disconnectBtn.hidden = false;
   } else if (conn.state === "connecting") {
-    els.statusPill.textContent = `Connecting @${conn.username}...`;
+    els.statusPill.textContent = `Joining @${conn.username}`;
     els.connectBtn.hidden = true;
     els.disconnectBtn.hidden = false;
   } else if (conn.state === "error") {
-    els.statusPill.textContent = conn.error ? `Error: ${conn.error.slice(0, 32)}` : "Error";
+    els.statusPill.textContent = conn.error ? conn.error.slice(0, 22) : "Error";
     els.connectBtn.hidden = false;
     els.disconnectBtn.hidden = true;
   } else {
-    els.statusPill.textContent = "Disconnected";
+    els.statusPill.textContent = "Offline";
     els.connectBtn.hidden = false;
     els.disconnectBtn.hidden = true;
   }
@@ -122,25 +132,77 @@ function renderStats() {
   els.statViewers.textContent = String(s.viewers || 0);
   els.statLikes.textContent = String(s.totalLikes || 0);
   els.statFollows.textContent = String(s.sessionFollows || 0);
-  els.statGifts.textContent = `${s.sessionGifts || 0} (${s.sessionCoins || 0})`;
+  els.statGifts.textContent = String(s.sessionGifts || 0);
+
   const progress = Number(s.goalProgress) || 0;
-  const target = Math.max(1, Number(s.goalTarget) || 500);
+  const target = Math.max(10, Number(s.goalTarget) || Number(state.config?.goal?.target) || 500);
   const pct = Math.min(100, Math.round((progress / target) * 100));
   els.statGoalText.textContent = `${progress} / ${target}`;
   els.statGoalFill.style.width = `${pct}%`;
+
+  if (document.activeElement !== els.inlineGoalTarget) {
+    els.inlineGoalTarget.value = String(target);
+  }
 }
 
 function renderPads() {
   const pads = state.config?.pads || [];
+  els.padCount.textContent = `${pads.length} pads`;
   els.padGrid.innerHTML = "";
+
   for (const pad of pads) {
     const card = document.createElement("article");
     card.className = "pad-card";
+
+    const tag = document.createElement("span");
+    tag.className = "pad-tag-corner";
+    tag.textContent = pad.emoji || "MEME";
+    tag.style.background = pad.color || "#0645f5";
+    card.appendChild(tag);
+
+    const cornerBtns = document.createElement("div");
+    cornerBtns.className = "pad-overlay-btns";
+
+    const previewBtn = document.createElement("button");
+    previewBtn.type = "button";
+    previewBtn.className = "pad-corner-btn";
+    previewBtn.title = "Preview sound locally";
+    previewBtn.textContent = "Test";
+    previewBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      void playAlertSound({
+        soundId: pad.soundId,
+        audioUrl: pad.audioUrl,
+        volume: state.config?.volume ?? 0.85,
+      });
+    });
+    cornerBtns.appendChild(previewBtn);
+
+    if (!pad.builtin) {
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "pad-corner-btn";
+      delBtn.title = "Delete custom pad";
+      delBtn.textContent = "x";
+      delBtn.addEventListener("click", async (e) => {
+        e.stopPropagation();
+        try {
+          await api(`/api/pads/${encodeURIComponent(pad.id)}`, { method: "DELETE" });
+          showToast(`Deleted: ${pad.name}`);
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
+      cornerBtns.appendChild(delBtn);
+    }
+    card.appendChild(cornerBtns);
 
     const fireBtn = document.createElement("button");
     fireBtn.type = "button";
     fireBtn.className = "pad-fire";
     fireBtn.addEventListener("click", async () => {
+      card.classList.add("firing");
+      setTimeout(() => card.classList.remove("firing"), 180);
       try {
         await api("/api/trigger", {
           method: "POST",
@@ -152,18 +214,17 @@ function renderPads() {
       }
     });
 
-    const tag = document.createElement("span");
-    tag.className = "pad-tag";
-    tag.textContent = pad.emoji || "MEME";
-    tag.style.background = pad.color || "#0645f5";
-    fireBtn.appendChild(tag);
-
     if (pad.mediaType === "image" && pad.mediaUrl) {
       const img = document.createElement("img");
       img.src = pad.mediaUrl;
       img.alt = pad.name;
       img.className = "pad-thumb";
       fireBtn.appendChild(img);
+    } else {
+      const iconWrap = document.createElement("div");
+      iconWrap.className = "pad-icon";
+      iconWrap.innerHTML = getMemeSvg(pad.mediaId || pad.soundId);
+      fireBtn.appendChild(iconWrap);
     }
 
     const name = document.createElement("div");
@@ -173,45 +234,10 @@ function renderPads() {
 
     const hint = document.createElement("div");
     hint.className = "pad-hint";
-    hint.textContent = pad.triggerHint || "Manual pad";
+    hint.textContent = pad.triggerHint || "Manual";
     fireBtn.appendChild(hint);
 
-    const foot = document.createElement("div");
-    foot.className = "pad-foot";
-
-    const previewBtn = document.createElement("button");
-    previewBtn.type = "button";
-    previewBtn.className = "pad-mini-btn";
-    previewBtn.textContent = "Preview Sound";
-    previewBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      void playAlertSound({
-        soundId: pad.soundId,
-        audioUrl: pad.audioUrl,
-        volume: state.config?.volume ?? 0.85,
-      });
-    });
-    foot.appendChild(previewBtn);
-
-    if (!pad.builtin) {
-      const delBtn = document.createElement("button");
-      delBtn.type = "button";
-      delBtn.className = "pad-mini-btn";
-      delBtn.textContent = "Delete";
-      delBtn.addEventListener("click", async (e) => {
-        e.stopPropagation();
-        try {
-          await api(`/api/pads/${encodeURIComponent(pad.id)}`, { method: "DELETE" });
-          showToast(`Deleted: ${pad.name}`);
-        } catch (err) {
-          showToast(err.message);
-        }
-      });
-      foot.appendChild(delBtn);
-    }
-
     card.appendChild(fireBtn);
-    card.appendChild(foot);
     els.padGrid.appendChild(card);
   }
 }
@@ -219,16 +245,18 @@ function renderPads() {
 function renderSettingsAndRules() {
   const cfg = state.config;
   if (!cfg) return;
+
   if (document.activeElement !== els.usernameInput && cfg.tiktokUsername && !els.usernameInput.value) {
     els.usernameInput.value = `@${cfg.tiktokUsername}`;
   }
+
   const volPct = Math.round((cfg.volume ?? 0.85) * 100);
   els.volumeRange.value = String(volPct);
   els.volumeReadout.textContent = `${volPct}%`;
+  els.goalLabelDisplay.textContent = cfg.goal?.label || "Like Goal";
+  els.goalLabelInput.value = cfg.goal?.label || "Like Goal";
   els.cooldownInput.value = String(cfg.cooldownMs ?? 2500);
   els.likeStepInput.value = String(cfg.likeMilestoneStep ?? 50);
-  els.goalLabelInput.value = cfg.goal?.label || "Live AI Audit Unlock";
-  els.goalTargetInput.value = String(cfg.goal?.target || 500);
   els.autoReactToggle.checked = Boolean(cfg.autoReactEnabled);
   els.goalEnabledToggle.checked = Boolean(cfg.goal?.enabled);
   els.radarToggle.checked = Boolean(cfg.fhiloRadarEnabled);
@@ -274,7 +302,7 @@ function renderEventLog() {
   if (events.length === 0) {
     const empty = document.createElement("li");
     empty.className = "log-empty";
-    empty.textContent = "No events yet. Hit a Test button or connect to your live room.";
+    empty.textContent = "Tap any pad or hit a test button to fire live alerts.";
     els.eventLog.appendChild(empty);
     return;
   }
@@ -304,7 +332,21 @@ function renderAll() {
   renderEventLog();
 }
 
-// Event listeners
+async function saveLikeGoalTarget(rawTarget) {
+  const target = Math.max(10, Math.round(Number(rawTarget) || 500));
+  els.inlineGoalTarget.value = String(target);
+  try {
+    await api("/api/config", {
+      method: "PUT",
+      body: JSON.stringify({ goal: { target, step: target } }),
+    });
+    showToast(`Like Goal set to ${target}`);
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
+// Connection
 els.connectForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   const username = els.usernameInput.value.trim();
@@ -342,9 +384,59 @@ els.copyOverlayBtn.addEventListener("click", async () => {
   }
 });
 
+// Inline Like Goal Form & Presets
+els.goalForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  await saveLikeGoalTarget(els.inlineGoalTarget.value);
+});
+
+document.querySelectorAll("[data-goal]").forEach((btn) => {
+  btn.addEventListener("click", async () => {
+    await saveLikeGoalTarget(btn.getAttribute("data-goal"));
+  });
+});
+
+// Quick Volume & Toggles (instant save)
+let volumeTimer = null;
+els.volumeRange.addEventListener("input", () => {
+  els.volumeReadout.textContent = `${els.volumeRange.value}%`;
+  if (volumeTimer) clearTimeout(volumeTimer);
+  volumeTimer = setTimeout(() => {
+    void api("/api/config", {
+      method: "PUT",
+      body: JSON.stringify({ volume: Number(els.volumeRange.value) / 100 }),
+    });
+  }, 180);
+});
+
+els.autoReactToggle.addEventListener("change", () => {
+  void api("/api/config", {
+    method: "PUT",
+    body: JSON.stringify({ autoReactEnabled: els.autoReactToggle.checked }),
+  });
+  showToast(els.autoReactToggle.checked ? "Auto-React ON" : "Auto-React OFF");
+});
+
+els.goalEnabledToggle.addEventListener("change", () => {
+  void api("/api/config", {
+    method: "PUT",
+    body: JSON.stringify({ goal: { enabled: els.goalEnabledToggle.checked } }),
+  });
+  showToast(els.goalEnabledToggle.checked ? "Goal Bar shown" : "Goal Bar hidden");
+});
+
+els.radarToggle.addEventListener("change", () => {
+  void api("/api/config", {
+    method: "PUT",
+    body: JSON.stringify({ fhiloRadarEnabled: els.radarToggle.checked }),
+  });
+  showToast(els.radarToggle.checked ? "Fhilo Radar ON" : "Fhilo Radar OFF");
+});
+
+// Stats & Simulators
 els.resetStatsBtn.addEventListener("click", async () => {
   await api("/api/stats/reset", { method: "POST" });
-  showToast("Session stats reset");
+  showToast("Stats reset");
 });
 
 document.querySelectorAll("[data-sim]").forEach((btn) => {
@@ -364,16 +456,27 @@ document.querySelectorAll("[data-sim]").forEach((btn) => {
 
 els.skipBtn.addEventListener("click", async () => {
   await api("/api/queue/skip", { method: "POST" });
-  showToast("Skipped current alert");
+  showToast("Skipped alert");
 });
 
 els.clearBtn.addEventListener("click", async () => {
   await api("/api/queue/clear", { method: "POST" });
-  showToast("Alert queue cleared");
+  showToast("Queue cleared");
 });
 
-els.volumeRange.addEventListener("input", () => {
-  els.volumeReadout.textContent = `${els.volumeRange.value}%`;
+// Settings & Rules Modal
+function openSettings() {
+  els.settingsModal.hidden = false;
+}
+function closeSettings() {
+  els.settingsModal.hidden = true;
+}
+
+els.openSettingsBtn.addEventListener("click", openSettings);
+els.closeSettingsBtn.addEventListener("click", closeSettings);
+els.cancelSettingsBtn.addEventListener("click", closeSettings);
+els.settingsModal.addEventListener("click", (e) => {
+  if (e.target === els.settingsModal) closeSettings();
 });
 
 els.saveSettingsBtn.addEventListener("click", async () => {
@@ -385,45 +488,35 @@ els.saveSettingsBtn.addEventListener("click", async () => {
     rules[key] = { enabled, padId };
   });
 
-  const payload = {
-    volume: Number(els.volumeRange.value) / 100,
-    cooldownMs: Number(els.cooldownInput.value),
-    likeMilestoneStep: Number(els.likeStepInput.value),
-    autoReactEnabled: els.autoReactToggle.checked,
-    fhiloRadarEnabled: els.radarToggle.checked,
-    goal: {
-      enabled: els.goalEnabledToggle.checked,
-      label: els.goalLabelInput.value.trim(),
-      target: Number(els.goalTargetInput.value),
-      step: Number(els.goalTargetInput.value),
-    },
-    rules,
-  };
-
   try {
     await api("/api/config", {
       method: "PUT",
-      body: JSON.stringify(payload),
+      body: JSON.stringify({
+        cooldownMs: Number(els.cooldownInput.value),
+        likeMilestoneStep: Number(els.likeStepInput.value),
+        goal: { label: els.goalLabelInput.value.trim() || "Like Goal" },
+        rules,
+      }),
     });
-    showToast("Settings & rules saved");
+    closeSettings();
+    showToast("Rules saved");
   } catch (err) {
     showToast(err.message);
   }
 });
 
-// Modal controls
+// Add Custom Pad Modal
 function openModal() {
   els.padModal.hidden = false;
   els.padNameInput.focus();
 }
-
 function closeModal() {
   els.padModal.hidden = true;
   els.addPadForm.reset();
   els.padEmojiInput.value = "MEME";
-  els.padDurationInput.value = "3200";
-  els.padMediaStatus.textContent = "Uses animated starter graphic if blank";
-  els.padAudioStatus.textContent = "Overrides built-in sound if uploaded";
+  els.padDurationInput.value = "3000";
+  els.padMediaStatus.textContent = "Optional starter graphic fallback";
+  els.padAudioStatus.textContent = "Overrides built-in sound";
 }
 
 els.openAddPadBtn.addEventListener("click", openModal);
@@ -472,8 +565,8 @@ els.addPadForm.addEventListener("submit", async (e) => {
         mediaType,
         mediaUrl,
         audioUrl,
-        durationMs: Number(els.padDurationInput.value) || 3200,
-        triggerHint: "Custom pad",
+        durationMs: Number(els.padDurationInput.value) || 3000,
+        triggerHint: "Custom",
       }),
     });
 
