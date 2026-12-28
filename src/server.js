@@ -9,12 +9,20 @@ import { WebSocketServer } from "ws";
 import { ConfigStore } from "./config.js";
 import { DecisionEngine } from "./decision-engine.js";
 import { TikTokBridge } from "./tiktok-bridge.js";
+import {
+  MyInstantsClient,
+  MYINSTANTS_CATEGORIES,
+  MYINSTANTS_REGIONS,
+  buildProxyAudioUrl,
+  isValidMyInstantsSoundPath,
+} from "./myinstants.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, "..");
 const PUBLIC_DIR = path.join(ROOT_DIR, "public");
 const DEFAULT_CONFIG_PATH = path.join(ROOT_DIR, "data", "board-config.json");
 const DEFAULT_UPLOAD_DIR = path.join(PUBLIC_DIR, "media", "uploads");
+const DEFAULT_MYINSTANTS_CACHE_DIR = path.join(ROOT_DIR, "data", "myinstants-cache");
 
 const ALLOWED_EXTENSIONS = new Set([
   ".gif",
@@ -45,11 +53,28 @@ const MEDIA_KIND_BY_EXT = {
 export function createApp(options = {}) {
   const configPath = options.configPath === undefined ? DEFAULT_CONFIG_PATH : options.configPath;
   const uploadDir = options.uploadDir || DEFAULT_UPLOAD_DIR;
+  const myinstantsCacheDir =
+    options.myinstantsCacheDir === undefined
+      ? DEFAULT_MYINSTANTS_CACHE_DIR
+      : options.myinstantsCacheDir;
   fs.mkdirSync(uploadDir, { recursive: true });
+
+  const myinstants =
+    options.myinstants ||
+    new MyInstantsClient({
+      cacheDir: myinstantsCacheDir,
+      fetchImpl: options.myinstantsFetch,
+    });
 
   const configStore = new ConfigStore(configPath);
   const engine = new DecisionEngine(configStore, {
     fhiloLookup: options.fhiloLookup,
+    myinstantsSearch:
+      options.myinstantsSearch ||
+      (async (query) => {
+        const res = await myinstants.list({ query, page: 1 });
+        return res.items[0] || null;
+      }),
   });
 
   const app = express();
@@ -322,7 +347,117 @@ export function createApp(options = {}) {
     res.json({ ok: true, stats });
   });
 
-  return { app, server, wss, configStore, engine, bridge, close: () => new Promise((resolve) => {
+  // MyInstants.com full catalog browse, search, cached audio proxy, and direct trigger
+  app.get("/api/myinstants/meta", (_req, res) => {
+    res.json({
+      ok: true,
+      categories: MYINSTANTS_CATEGORIES,
+      regions: MYINSTANTS_REGIONS,
+    });
+  });
+
+  app.get("/api/myinstants/sounds", async (req, res) => {
+    try {
+      const result = await myinstants.list({
+        category: req.query.category,
+        query: req.query.q || req.query.query || "",
+        region: req.query.region,
+        page: req.query.page,
+      });
+      res.json({ ok: true, ...result });
+    } catch (err) {
+      res.status(502).json({
+        ok: false,
+        error: err?.message || "Could not load sounds from myinstants.com",
+      });
+    }
+  });
+
+  app.get("/api/myinstants/audio", async (req, res) => {
+    const soundPath = String(req.query.path || "");
+    if (!isValidMyInstantsSoundPath(soundPath)) {
+      return res.status(400).json({ ok: false, error: "Invalid sound path" });
+    }
+    try {
+      const { buffer, contentType } = await myinstants.fetchAudio(soundPath);
+      const total = buffer.length;
+      res.setHeader("Content-Type", contentType);
+      res.setHeader("Accept-Ranges", "bytes");
+      res.setHeader("Cache-Control", "public, max-age=604800, immutable");
+
+      const range = req.headers.range;
+      if (range && /^bytes=\d*-\d*$/i.test(range)) {
+        const [startStr, endStr] = range.replace(/^bytes=/i, "").split("-");
+        const start = startStr ? Math.max(0, Number.parseInt(startStr, 10)) : 0;
+        const end = endStr ? Math.min(total - 1, Number.parseInt(endStr, 10)) : total - 1;
+        if (start >= total || start > end) {
+          res.status(416).setHeader("Content-Range", `bytes */${total}`).end();
+          return;
+        }
+        const chunk = buffer.subarray(start, end + 1);
+        res.status(206);
+        res.setHeader("Content-Range", `bytes ${start}-${end}/${total}`);
+        res.setHeader("Content-Length", String(chunk.length));
+        res.end(chunk);
+        return;
+      }
+
+      res.setHeader("Content-Length", String(total));
+      res.end(buffer);
+    } catch (err) {
+      const status = err?.status || 502;
+      res.status(status).json({ ok: false, error: err?.message || "Audio fetch failed" });
+    }
+  });
+
+  app.post("/api/trigger-instant", (req, res) => {
+    const body = req.body || {};
+    const mp3Path = typeof body.mp3Path === "string" ? body.mp3Path.trim() : "";
+    let audioUrl = null;
+    if (mp3Path) {
+      audioUrl = buildProxyAudioUrl(mp3Path);
+    } else if (
+      typeof body.audioUrl === "string" &&
+      body.audioUrl.startsWith("/api/myinstants/audio?") &&
+      !body.audioUrl.includes("..")
+    ) {
+      audioUrl = body.audioUrl.trim();
+    }
+
+    if (!audioUrl) {
+      return res.status(400).json({ ok: false, error: "Valid MyInstants mp3Path or audioUrl is required" });
+    }
+
+    const result = engine.triggerInstant(
+      {
+        name: body.name || "MyInstants Sound",
+        audioUrl,
+        color: body.color,
+        slug: body.slug || body.id,
+      },
+      {
+        user: body.user || null,
+        caption: body.caption || null,
+        badge: body.badge || "MYINSTANTS",
+        durationMs: body.durationMs,
+      }
+    );
+
+    if (!result) {
+      return res.status(400).json({ ok: false, error: "Could not trigger sound" });
+    }
+
+    broadcast({ type: "alert", alert: result.alert });
+    broadcast({ type: "event", event: result.event });
+    res.json({ ok: true, alert: result.alert });
+  });
+
+  app.post("/api/audio/stop", (_req, res) => {
+    broadcast({ type: "queue_control", action: "stop_audio" });
+    res.json({ ok: true });
+  });
+
+  return { app, server, wss, configStore, engine, bridge, myinstants, close: () => new Promise((resolve) => {
     void bridge.disconnect().finally(() => {
       wss.close(() => server.close(() => resolve()));
     });

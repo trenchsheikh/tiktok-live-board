@@ -8,7 +8,7 @@ export const DEFAULT_PADS = [
     emoji: "WOOF",
     triggerHint: "!dog",
     soundId: "dog_bark",
-    audioUrl: null,
+    audioUrl: "/api/myinstants/audio?path=%2Fmedia%2Fsounds%2Fdeepbark.mp3",
     mediaType: "builtin",
     mediaId: "dog_bark",
     mediaUrl: null,
@@ -23,7 +23,7 @@ export const DEFAULT_PADS = [
     emoji: "MOO",
     triggerHint: "!moo",
     soundId: "cow_moo",
-    audioUrl: null,
+    audioUrl: "/api/myinstants/audio?path=%2Fmedia%2Fsounds%2Fcow-moo.mp3",
     mediaType: "builtin",
     mediaId: "cow_moo",
     mediaUrl: null,
@@ -38,7 +38,7 @@ export const DEFAULT_PADS = [
     emoji: "MEOW",
     triggerHint: "!cat",
     soundId: "cat_meow",
-    audioUrl: null,
+    audioUrl: "/api/myinstants/audio?path=%2Fmedia%2Fsounds%2Fmeow-1.mp3",
     mediaType: "builtin",
     mediaId: "cat_meow",
     mediaUrl: null,
@@ -53,7 +53,7 @@ export const DEFAULT_PADS = [
     emoji: "RIBBIT",
     triggerHint: "!frog",
     soundId: "frog_ribbit",
-    audioUrl: null,
+    audioUrl: "/api/myinstants/audio?path=%2Fmedia%2Fsounds%2Ffrog-croak.mp3",
     mediaType: "builtin",
     mediaId: "frog_ribbit",
     mediaUrl: null,
@@ -68,7 +68,7 @@ export const DEFAULT_PADS = [
     emoji: "QUACK",
     triggerHint: "!quack",
     soundId: "duck_quack",
-    audioUrl: null,
+    audioUrl: "/api/myinstants/audio?path=%2Fmedia%2Fsounds%2Fmac-quack.mp3",
     mediaType: "builtin",
     mediaId: "duck_quack",
     mediaUrl: null,
@@ -83,7 +83,7 @@ export const DEFAULT_PADS = [
     emoji: "CROW",
     triggerHint: "Manual",
     soundId: "rooster_crow",
-    audioUrl: null,
+    audioUrl: "/api/myinstants/audio?path=%2Fmedia%2Fsounds%2Frooster-morning-call-2.mp3",
     mediaType: "builtin",
     mediaId: "rooster_crow",
     mediaUrl: null,
@@ -98,7 +98,7 @@ export const DEFAULT_PADS = [
     emoji: "GOAT",
     triggerHint: "Big Gift / !goat",
     soundId: "goat_scream",
-    audioUrl: null,
+    audioUrl: "/api/myinstants/audio?path=%2Fmedia%2Fsounds%2Fscreaming-goat.mp3",
     mediaType: "builtin",
     mediaId: "goat_scream",
     mediaUrl: null,
@@ -113,7 +113,7 @@ export const DEFAULT_PADS = [
     emoji: "PFFFT",
     triggerHint: "!fart",
     soundId: "fart_poot",
-    audioUrl: null,
+    audioUrl: "/api/myinstants/audio?path=%2Fmedia%2Fsounds%2Fdry-fart.mp3",
     mediaType: "builtin",
     mediaId: "fart_poot",
     mediaUrl: null,
@@ -128,7 +128,7 @@ export const DEFAULT_PADS = [
     emoji: "WAH",
     triggerHint: "Manual",
     soundId: "sad_trombone",
-    audioUrl: null,
+    audioUrl: "/api/myinstants/audio?path=%2Fmedia%2Fsounds%2Fsadtrombone.swf.mp3",
     mediaType: "builtin",
     mediaId: "sad_trombone",
     mediaUrl: null,
@@ -143,7 +143,7 @@ export const DEFAULT_PADS = [
     emoji: "BOING",
     triggerHint: "Manual",
     soundId: "boing",
-    audioUrl: null,
+    audioUrl: "/api/myinstants/audio?path=%2Fmedia%2Fsounds%2Fcartoon-boing_7vRWDlc.mp3",
     mediaType: "builtin",
     mediaId: "boing",
     mediaUrl: null,
@@ -158,7 +158,7 @@ export const DEFAULT_PADS = [
     emoji: "BOOM",
     triggerHint: "Small Gift / !boom",
     soundId: "vine_boom",
-    audioUrl: null,
+    audioUrl: "/api/myinstants/audio?path=%2Fmedia%2Fsounds%2Fvine-boom.mp3",
     mediaType: "builtin",
     mediaId: "vine_boom",
     mediaUrl: null,
@@ -173,7 +173,7 @@ export const DEFAULT_PADS = [
     emoji: "HORN",
     triggerHint: "Med Gift / !horn",
     soundId: "airhorn",
-    audioUrl: null,
+    audioUrl: "/api/myinstants/audio?path=%2Fmedia%2Fsounds%2Fairhorn.mp3",
     mediaType: "builtin",
     mediaId: "airhorn",
     mediaUrl: null,
@@ -188,7 +188,7 @@ export const DEFAULT_PADS = [
     emoji: "BRUH",
     triggerHint: "!bruh",
     soundId: "bruh_drop",
-    audioUrl: null,
+    audioUrl: "/api/myinstants/audio?path=%2Fmedia%2Fsounds%2Fmovie_1.mp3",
     mediaType: "builtin",
     mediaId: "bruh_drop",
     mediaUrl: null,
@@ -203,7 +203,7 @@ export const DEFAULT_PADS = [
     emoji: "NEW",
     triggerHint: "New Follow",
     soundId: "level_up",
-    audioUrl: null,
+    audioUrl: "/api/myinstants/audio?path=%2Fmedia%2Fsounds%2Flevelup.mp3",
     mediaType: "builtin",
     mediaId: "level_up",
     mediaUrl: null,
@@ -218,7 +218,7 @@ export const DEFAULT_PADS = [
     emoji: "LIKE",
     triggerHint: "Like Milestone",
     soundId: "coin_combo",
-    audioUrl: null,
+    audioUrl: "/api/myinstants/audio?path=%2Fmedia%2Fsounds%2Fmario_coin_sound.mp3",
     mediaType: "builtin",
     mediaId: "coin_combo",
     mediaUrl: null,
@@ -233,7 +233,7 @@ export const DEFAULT_PADS = [
     emoji: "GOAL",
     triggerHint: "Goal Reached",
     soundId: "crowd_cheer",
-    audioUrl: null,
+    audioUrl: "/api/myinstants/audio?path=%2Fmedia%2Fsounds%2Fcrowd-cheering-applause.mp3",
     mediaType: "builtin",
     mediaId: "crowd_cheer",
     mediaUrl: null,
@@ -263,6 +263,7 @@ export const VALID_SOUND_IDS = new Set([
   "crowd_cheer",
   "radar_ping",
   "dramatic_sting",
+  "myinstants_btn",
   "none",
 ]);
 
@@ -351,6 +352,7 @@ export function sanitizeMediaUrl(url) {
   if (!url) return null;
   const s = String(url).trim();
   if (s.startsWith("/media/uploads/") && !s.includes("..")) return s;
+  if (s.startsWith("/api/myinstants/audio?") && !s.includes("..")) return s;
   if (/^https?:\/\//i.test(s)) return s;
   return null;
 }
@@ -372,6 +374,9 @@ export function sanitizePad(input, fallbackId = null) {
   const color = /^#[0-9a-fA-F]{6}$/.test(String(input?.color || ""))
     ? String(input.color)
     : "#0645f5";
+  const myinstantsSlug = input?.myinstantsSlug
+    ? String(input.myinstantsSlug).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 80)
+    : null;
 
   return {
     id,
@@ -391,6 +396,7 @@ export function sanitizePad(input, fallbackId = null) {
     durationMs: Math.round(clamp(input?.durationMs, 1000, 15000, 3000)),
     color,
     builtin: Boolean(input?.builtin),
+    ...(myinstantsSlug ? { myinstantsSlug } : {}),
   };
 }
 

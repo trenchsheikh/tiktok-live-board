@@ -1,4 +1,4 @@
-import { playAlertSound, unlockAudio } from "./synth.js";
+import { playAlertSound, stopAllSounds, unlockAudio } from "./synth.js";
 import { createMemeVisual } from "./memes.js";
 
 const goalBar = document.getElementById("goal-bar");
@@ -155,12 +155,14 @@ function enqueue(alert) {
 }
 
 function skipCurrent() {
+  stopAllSounds();
   if (currentCard) {
     finishCurrent();
   }
 }
 
 function clearQueue() {
+  stopAllSounds();
   queue.length = 0;
   if (currentTimer) {
     clearTimeout(currentTimer);
@@ -194,6 +196,7 @@ function connectWs() {
     } else if (msg.type === "queue_control") {
       if (msg.action === "skip") skipCurrent();
       if (msg.action === "clear") clearQueue();
+      if (msg.action === "stop_audio") stopAllSounds();
     }
   });
 

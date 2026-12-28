@@ -440,20 +440,398 @@ body {
   overflow: hidden;
 }
 
-/* Left: 4x4 Stream Deck Pad Grid */
+/* Left: MyInstants Full Soundboard & Pinned Deck */
 .deck-panel {
   min-height: 0;
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  gap: 8px;
+}
+
+.deck-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 6px 10px;
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+.deck-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.deck-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.deck-tab:hover {
+  color: #ffffff;
+}
+
+.deck-tab.active {
+  background: var(--blue);
+  color: #ffffff;
+}
+
+.tab-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  font-size: 10px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.instant-search-form {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: 1;
+  min-width: 160px;
+  position: relative;
+}
+
+.instant-search-form input {
+  width: 100%;
+  min-width: 0;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  padding: 0 28px 0 10px;
+  font-family: inherit;
+  font-size: 12px;
+}
+
+.instant-search-form input:focus {
+  outline: 2px solid var(--blue);
+  outline-offset: 0;
+}
+
+.search-clear-btn {
+  position: absolute;
+  right: 68px;
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface-3);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.search-clear-btn[hidden] {
+  display: none;
+}
+
+.region-select {
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  padding: 0 8px;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.region-select[hidden] {
+  display: none;
+}
+
+.monitor-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 8px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.monitor-toggle input {
+  accent-color: var(--blue);
+  margin: 0;
+}
+
+.monitor-toggle:has(input:checked) {
+  border-color: var(--blue);
+  background: var(--blue-soft);
+  color: #ffffff;
+}
+
+.chip-danger {
+  border-color: rgba(239, 68, 68, 0.5);
+  background: rgba(239, 68, 68, 0.14);
+  color: #fecaca;
+}
+
+.chip-danger:hover {
+  border-color: #ef4444;
+  background: #dc2626;
+  color: #ffffff;
+}
+
+/* MyInstants Category Strip */
+.category-bar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2px 1px;
+  flex-shrink: 0;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-hi) transparent;
+}
+
+.category-bar[hidden] {
+  display: none;
+}
+
+.cat-pill {
+  height: 27px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.cat-pill:hover {
+  border-color: var(--blue);
+  color: #ffffff;
+}
+
+.cat-pill.active {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #ffffff;
+}
+
+/* Scrollable Soundboard Area inside Cockpit */
+.deck-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-hi) transparent;
+}
+
+.deck-scroll[hidden] {
+  display: none;
+}
+
+/* MyInstants Tactile Arcade Sound Grid */
+.instants-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+  gap: 9px;
+}
+
+.instant-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 128px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, var(--surface-2) 0%, var(--surface) 100%);
+  border: 1.5px solid var(--border);
+  overflow: hidden;
+  transition: transform 0.08s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.instant-card:hover {
+  border-color: var(--instant-color, var(--blue));
+  box-shadow: 0 8px 22px rgba(6, 69, 245, 0.22);
+}
+
+.instant-card.firing {
+  transform: scale(0.95);
+  border-color: #ffffff;
+  box-shadow: 0 0 0 3px var(--instant-color, var(--blue));
+}
+
+.instant-fire {
+  flex: 1;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  padding: 14px 10px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  text-align: center;
+}
+
+.instant-orb {
+  position: relative;
+  width: 54px;
+  height: 54px;
+  border-radius: 999px;
+  background: radial-gradient(
+    circle at 35% 28%,
+    rgba(255, 255, 255, 0.55) 0%,
+    var(--instant-color, #0645f5) 45%,
+    rgba(0, 0, 0, 0.45) 100%
+  );
+  box-shadow:
+    inset 0 -5px 8px rgba(0, 0, 0, 0.42),
+    inset 0 2px 4px rgba(255, 255, 255, 0.45),
+    0 5px 0 #0a1020,
+    0 8px 16px rgba(0, 0, 0, 0.45);
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+  flex-shrink: 0;
+}
+
+.instant-card:hover .instant-orb {
+  transform: translateY(-1px) scale(1.04);
+}
+
+.instant-card.firing .instant-orb,
+.instant-fire:active .instant-orb {
+  transform: translateY(3px) scale(0.96);
+  box-shadow:
+    inset 0 -2px 5px rgba(0, 0, 0, 0.5),
+    0 2px 0 #0a1020,
+    0 3px 8px rgba(0, 0, 0, 0.4);
+}
+
+.instant-name {
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #f8fafc;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+
+.instant-actions {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  left: 6px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.14s ease;
+}
+
+.instant-card:hover .instant-actions,
+.instant-card:focus-within .instant-actions,
+.instant-card.is-pinned .instant-actions {
+  opacity: 1;
+}
+
+.instant-actions .pad-corner-btn {
+  pointer-events: auto;
+}
+
+.pad-corner-btn.pinned-btn {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #ffffff;
+}
+
+.instants-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 4px 6px;
+}
+
+.instants-status {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.instants-sentinel {
+  height: 1px;
+}
+
+.instants-empty {
+  grid-column: 1 / -1;
+  padding: 36px 20px;
+  text-align: center;
+  border-radius: 14px;
+  border: 1px dashed var(--border-hi);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .pad-grid {
-  flex: 1;
-  min-height: 0;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-auto-rows: minmax(0, 1fr);
+  grid-auto-rows: minmax(126px, 1fr);
   gap: 9px;
 }
 
@@ -892,7 +1270,8 @@ body {
     overflow: visible;
   }
   .topbar,
-  .livebar {
+  .livebar,
+  .deck-toolbar {
     flex-wrap: wrap;
     padding: 8px 10px;
     height: auto;
@@ -901,9 +1280,15 @@ body {
     grid-template-columns: 1fr;
     overflow: visible;
   }
+  .deck-scroll {
+    overflow: visible;
+  }
   .pad-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-auto-rows: 132px;
+  }
+  .instants-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .event-log {
     max-height: 220px;

@@ -151,7 +151,23 @@ const BUILTIN_SVGS = {
     </svg>`,
 };
 
-export function getMemeSvg(mediaId) {
+function makeInstantButtonSvg(accent = "#0645f5") {
+  const safeColor = /^#[0-9a-fA-F]{6}$/.test(String(accent || "")) ? accent : "#0645f5";
+  return `
+    <svg viewBox="0 0 120 120" class="meme-svg meme-pop" aria-hidden="true">
+      <ellipse cx="60" cy="84" rx="44" ry="18" fill="#0b1224" stroke="#34508f" stroke-width="3"/>
+      <ellipse cx="60" cy="68" rx="36" ry="24" fill="${safeColor}"/>
+      <ellipse cx="60" cy="58" rx="32" ry="18" fill="${safeColor}" stroke="#ffffff" stroke-opacity="0.35" stroke-width="2.5"/>
+      <ellipse cx="50" cy="50" rx="14" ry="6" fill="#ffffff" opacity="0.32"/>
+      <path d="M18 36 Q10 48 18 60 M102 36 Q110 48 102 60" fill="none" stroke="${safeColor}" stroke-width="5" stroke-linecap="round"/>
+      <path d="M26 41 Q21 48 26 55 M94 41 Q99 48 94 55" fill="none" stroke="#ffffff" stroke-opacity="0.7" stroke-width="3.5" stroke-linecap="round"/>
+    </svg>`;
+}
+
+export function getMemeSvg(mediaId, color) {
+  if (mediaId === "myinstants_btn") {
+    return makeInstantButtonSvg(color);
+  }
   return BUILTIN_SVGS[mediaId] || BUILTIN_SVGS.vine_boom;
 }
 
@@ -180,6 +196,6 @@ export function createMemeVisual(alert) {
     return wrap;
   }
 
-  wrap.innerHTML = getMemeSvg(alert.mediaId);
+  wrap.innerHTML = getMemeSvg(alert.mediaId, alert.color);
   return wrap;
 }

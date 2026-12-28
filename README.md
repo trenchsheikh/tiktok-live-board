@@ -34,7 +34,13 @@ Open:
 
 ## Features
 
-- **16 Funny Animal & Meme Pads** (4x4 single-screen cockpit, zero scrolling, zero downloads required):
+- **Full `myinstants.com` Soundboard (All Sounds):**
+  - Browse **Trending** (12 regions), **TikTok Trends**, **Memes**, **Viral**, **Reactions**, **Sound Effects**, **Best All-Time**, **Just Added**, **Games**, **Anime & Manga**, **Movies**, **Music**, **Pranks**, **Television**, **Sports**, **Politics**, and **WhatsApp** with infinite pagination.
+  - **Live Search** across every sound on `myinstants.com` straight from `/deck`.
+  - **1-Click Fire & Pin:** Click any sound button to fire it live on `/overlay`, click **Test** to preview locally, or click **+ Pin** to save it permanently into your **Pinned Deck** and map it to Follows, Likes, Gifts, or Chat Rules.
+  - **Local Audio Proxy & Disk Cache:** Sounds stream through `/api/myinstants/audio` and cache locally in `data/myinstants-cache/` for instant repeat playback with zero CORS issues (plus automatic Web Audio synth fallback if offline).
+  - **Stop SFX & Deck Monitor:** Cut long sound effects immediately across `/deck` and `/overlay`, or toggle local deck audio monitoring.
+- **16 Pre-Pinned Meme & Animal Pads** (backed by real MyInstants MP3s + built-in offline synth fallback):
   - **Animals:** Dog Bark, Cow Moo, Cat Meow, Frog Ribbit, Duck Quack, Rooster Crow, Goat Scream
   - **Comedy & Stream Classics:** Fart Poot, Sad Trombone, Cartoon Boing, Vine Boom, MLG Airhorn, Bruh Drop, Level Up, Coin Combo, Crowd Cheer
 - **Live Like Goal Editor:**
@@ -42,11 +48,12 @@ Open:
 - **Custom Meme & Sound Uploads:**
   - Click **+ Sound** in `/deck` to upload your own `.gif`, `.webp`, `.png`, `.jpg`, `.mp4`, `.webm`, `.mp3`, `.wav`, or `.ogg` files (saved locally in `public/media/uploads/`).
 - **Smart Auto-Reactions & Cooldowns:**
-  - Open **Rules** to map **New Follows**, **Like Milestones**, **Goal Reached**, and **Gift Coin Tiers** (Small 1-9, Medium 10-99, Big 100+) to any of your 16+ pads.
+  - Open **Rules** to map **New Follows**, **Like Milestones**, **Goal Reached**, and **Gift Coin Tiers** (Small 1-9, Medium 10-99, Big 100+) to any pinned or custom pad.
   - **Guaranteed Gift Audio:** Every gift (even a 1-coin Rose or rapid back-to-back streak) fires immediately with zero cooldown and never drops or plays silently.
-  - Sequential alert queue on `/overlay` (gifts are protected from eviction) with **Skip** and **Clear** controls.
+  - Sequential alert queue on `/overlay` (gifts are protected from eviction) with **Skip**, **Clear**, and **Stop SFX** controls.
 - **Built-in Chat Commands:**
-  - `!dog`, `!moo`, `!cat`, `!frog`, `!quack`, `!goat`, `!fart`, `!boom`, `!horn`, `!bruh`
+  - `!sound <anything>` or `!sfx <anything>` — searches `myinstants.com` live and plays the top matching sound on stream!
+  - Quick commands: `!dog`, `!moo`, `!cat`, `!frog`, `!quack`, `!goat`, `!fart`, `!boom`, `!horn`, `!bruh`
 - **Live `fhilo.io` Opportunity Radar:**
   - Viewers type `!hackathon`, `!job`, or `!grant` (with optional region like `!hackathon global` or `!job UK`) to pull a live opportunity card from `https://www.fhilo.io/api/discover` straight onto your stream. Toggle on/off anytime at the bottom of the activity feed.
 
@@ -58,6 +65,7 @@ npm test
 
 ## Notes
 
-- Settings and custom pads persist locally in `data/board-config.json` (gitignored).
+- Settings and pinned/custom pads persist locally in `data/board-config.json` (gitignored).
+- Cached MyInstants MP3s live in `data/myinstants-cache/` (gitignored).
 - Uploaded media files live in `public/media/uploads/` (gitignored).
 - To change the port, run `PORT=4000 npm start`.

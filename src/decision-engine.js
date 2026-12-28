@@ -11,6 +11,7 @@ export class DecisionEngine {
   constructor(configStore, options = {}) {
     this.configStore = configStore;
     this.fhiloLookup = options.fhiloLookup || lookupFhiloOpportunity;
+    this.myinstantsSearch = options.myinstantsSearch || null;
     this.now = options.now || (() => Date.now());
     this.lastFiredAt = new Map();
     this.giftStreaks = new Map();
@@ -121,6 +122,48 @@ export class DecisionEngine {
       summary: `Fired pad: ${pad.name}`,
       triggered: pad.name,
     });
+    return { alert, event, stats: this.getStats() };
+  }
+
+  triggerInstant(instant, meta = {}) {
+    if (!instant || !instant.audioUrl) return null;
+    const name = String(instant.name || "MyInstants Sound").trim().slice(0, 60) || "MyInstants Sound";
+    const color = /^#[0-9a-fA-F]{6}$/.test(String(instant.color || ""))
+      ? String(instant.color)
+      : "#0645f5";
+    const slug = String(instant.slug || instant.id || "sound")
+      .replace(/[^a-zA-Z0-9_-]/g, "")
+      .slice(0, 64) || "sound";
+
+    const pad = {
+      id: `instant-${slug}`,
+      name,
+      emoji: "SFX",
+      soundId: "vine_boom",
+      audioUrl: instant.audioUrl,
+      mediaType: "builtin",
+      mediaId: "myinstants_btn",
+      mediaUrl: null,
+      caption: meta.caption || name,
+      color,
+      durationMs: Math.max(1500, Math.min(15000, Number(meta.durationMs) || 3200)),
+    };
+
+    const alert = this.buildAlertFromPad(pad, {
+      type: meta.type || "instant",
+      caption: meta.caption || name,
+      user: meta.user || null,
+      badge: meta.badge || "MYINSTANTS",
+      durationMs: pad.durationMs,
+    });
+
+    const event = this.recordEvent({
+      kind: meta.kind || "instant",
+      user: meta.user || "Host",
+      summary: meta.summary || `Played MyInstants: ${name}`,
+      triggered: name,
+    });
+
     return { alert, event, stats: this.getStats() };
   }
 
@@ -409,6 +452,42 @@ export class DecisionEngine {
                 })
               );
               triggered = pad.name;
+            }
+          }
+        } else if (
+          cfg.autoReactEnabled &&
+          (cmd === "!sound" || cmd === "!sfx") &&
+          query &&
+          this.myinstantsSearch
+        ) {
+          if (!this.isOnCooldown(`sound:${user}`)) {
+            try {
+              const hit = await this.myinstantsSearch(query);
+              if (hit && hit.audioUrl) {
+                const pad = {
+                  id: `instant-${hit.slug || "sfx"}`,
+                  name: hit.name,
+                  emoji: "SFX",
+                  soundId: "vine_boom",
+                  audioUrl: hit.audioUrl,
+                  mediaType: "builtin",
+                  mediaId: "myinstants_btn",
+                  mediaUrl: null,
+                  color: hit.color || "#0645f5",
+                  durationMs: 3200,
+                };
+                alerts.push(
+                  this.buildAlertFromPad(pad, {
+                    type: "chat_command",
+                    user,
+                    badge: "MYINSTANTS",
+                    caption: `@${user}: ${hit.name}`,
+                  })
+                );
+                triggered = hit.name;
+              }
+            } catch {
+              // Non-fatal if MyInstants lookup fails
             }
           }
         }

@@ -111,16 +111,92 @@
 
     <!-- Row 3: Main Cockpit (1fr, zero page scroll) -->
     <main class="main-cockpit">
-      <!-- Left: 4x4 Sound & Meme Deck -->
-      <section class="deck-panel" aria-label="Sound and meme pads">
-        <div id="pad-grid" class="pad-grid"></div>
+      <!-- Left: MyInstants Full Soundboard & Pinned Deck -->
+      <section class="deck-panel" aria-label="Soundboard and meme pads">
+        <div class="deck-toolbar">
+          <div class="deck-tabs" role="tablist" aria-label="Soundboard view">
+            <button
+              id="tab-myinstants"
+              type="button"
+              role="tab"
+              aria-selected="true"
+              class="deck-tab active"
+            >
+              MyInstants
+            </button>
+            <button
+              id="tab-pinned"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              class="deck-tab"
+            >
+              Pinned <span id="pinned-tab-count" class="tab-badge">16</span>
+            </button>
+          </div>
+
+          <form id="instant-search-form" class="instant-search-form" role="search">
+            <input
+              id="instant-search-input"
+              type="search"
+              placeholder="Search all myinstants.com sounds (vine boom, bruh, rizz, anime...)"
+              autocomplete="off"
+              aria-label="Search MyInstants sounds"
+            />
+            <button id="instant-search-clear" type="button" class="search-clear-btn" title="Clear search" hidden>&times;</button>
+            <button type="submit" class="btn btn-primary btn-xs">Search</button>
+          </form>
+
+          <select id="instant-region-select" class="region-select" aria-label="Trending region" title="Trending region">
+            <option value="us">US</option>
+            <option value="gb">UK</option>
+            <option value="ca">CA</option>
+            <option value="au">AU</option>
+            <option value="br">BR</option>
+            <option value="es">ES</option>
+            <option value="fr">FR</option>
+            <option value="de">DE</option>
+            <option value="mx">MX</option>
+            <option value="ph">PH</option>
+            <option value="id">ID</option>
+            <option value="in">IN</option>
+          </select>
+
+          <label class="monitor-toggle" title="Play sound locally in this tab too when clicking buttons">
+            <input id="deck-monitor-toggle" type="checkbox" />
+            <span>Monitor</span>
+          </label>
+
+          <button id="stop-audio-btn" type="button" class="chip-btn chip-danger" title="Stop playing sounds now">
+            Stop SFX
+          </button>
+        </div>
+
+        <div id="category-bar" class="category-bar" role="navigation" aria-label="MyInstants categories"></div>
+
+        <!-- MyInstants All-Sounds Grid -->
+        <div id="myinstants-view" class="deck-scroll">
+          <div id="instants-grid" class="instants-grid"></div>
+          <div id="instants-footer" class="instants-footer">
+            <span id="instants-status" class="instants-status">Loading sounds from myinstants.com...</span>
+            <button id="load-more-instants-btn" type="button" class="btn btn-outline btn-xs" hidden>
+              Load More Sounds
+            </button>
+          </div>
+          <div id="instants-sentinel" class="instants-sentinel" aria-hidden="true"></div>
+        </div>
+
+        <!-- Pinned / Rule-Mapped Pads Grid -->
+        <div id="pinned-view" class="deck-scroll" hidden>
+          <div id="pad-grid" class="pad-grid"></div>
+        </div>
       </section>
 
       <!-- Right: Live Feed & Quick Toggles -->
       <aside class="feed-panel">
         <div class="feed-head">
           <h2>Live Activity</h2>
-          <span class="feed-sub" id="pad-count">16 pads</span>
+          <span class="feed-sub" id="pad-count">16 pinned</span>
         </div>
 
         <ul id="event-log" class="event-log">

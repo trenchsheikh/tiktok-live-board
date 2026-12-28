@@ -567,14 +567,37 @@ const SYNTH_MAP = {
   dramatic_sting: synthDramaticSting,
 };
 
-export async function playAlertSound({ soundId, audioUrl, volume = 0.85 }) {
+const activeAudios = new Set();
+
+export function stopAllSounds() {
+  for (const audio of activeAudios) {
+    try {
+      audio.pause();
+      audio.currentTime = 0;
+    } catch {
+      // Ignore audio cleanup errors
+    }
+  }
+  activeAudios.clear();
+}
+
+export async function playAlertSound({ soundId, audioUrl, volume = 0.85, interrupt = false }) {
   const vol = Math.min(1, Math.max(0, Number(volume) || 0));
   if (vol === 0 || soundId === "none") return true;
+
+  if (interrupt) {
+    stopAllSounds();
+  }
 
   if (audioUrl) {
     try {
       const audio = new Audio(audioUrl);
       audio.volume = vol;
+      audio.preload = "auto";
+      activeAudios.add(audio);
+      const cleanup = () => activeAudios.delete(audio);
+      audio.addEventListener("ended", cleanup, { once: true });
+      audio.addEventListener("error", cleanup, { once: true });
       await audio.play();
       return true;
     } catch {

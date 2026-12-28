@@ -1,4 +1,4 @@
-import { playAlertSound, BUILTIN_SOUND_OPTIONS } from "./synth.js";
+import { playAlertSound, stopAllSounds, BUILTIN_SOUND_OPTIONS } from "./synth.js";
 import { getMemeSvg } from "./memes.js";
 
 const RULE_LABELS = {
@@ -10,11 +10,45 @@ const RULE_LABELS = {
   giftBig: "Big Gift (100+)",
 };
 
+const FALLBACK_CATEGORIES = [
+  { id: "trending", label: "Trending" },
+  { id: "tiktok trends", label: "TikTok Trends" },
+  { id: "memes", label: "Memes" },
+  { id: "viral", label: "Viral" },
+  { id: "reactions", label: "Reactions" },
+  { id: "sound effects", label: "Sound Effects" },
+  { id: "best", label: "Best All-Time" },
+  { id: "recent", label: "Just Added" },
+  { id: "games", label: "Games" },
+  { id: "anime & manga", label: "Anime & Manga" },
+  { id: "movies", label: "Movies" },
+  { id: "music", label: "Music" },
+  { id: "pranks", label: "Pranks" },
+  { id: "television", label: "Television" },
+  { id: "sports", label: "Sports" },
+  { id: "politics", label: "Politics" },
+  { id: "whatsapp audios", label: "WhatsApp" },
+];
+
 const state = {
   config: null,
   stats: null,
   connection: { state: "disconnected", username: "", error: null },
   events: [],
+  activeTab: "myinstants",
+  monitorAudio: localStorage.getItem("tlb_monitor_audio") === "1",
+  myinstants: {
+    categories: FALLBACK_CATEGORIES,
+    category: "trending",
+    region: localStorage.getItem("tlb_myinstants_region") || "us",
+    query: "",
+    page: 1,
+    hasMore: false,
+    loading: false,
+    items: [],
+    error: null,
+    fetchSeq: 0,
+  },
 };
 
 const els = {
@@ -45,6 +79,23 @@ const els = {
   goalEnabledToggle: document.getElementById("goal-enabled-toggle"),
   radarToggle: document.getElementById("radar-toggle"),
   toast: document.getElementById("toast"),
+  // MyInstants Soundboard
+  tabMyInstants: document.getElementById("tab-myinstants"),
+  tabPinned: document.getElementById("tab-pinned"),
+  pinnedTabCount: document.getElementById("pinned-tab-count"),
+  instantSearchForm: document.getElementById("instant-search-form"),
+  instantSearchInput: document.getElementById("instant-search-input"),
+  instantSearchClear: document.getElementById("instant-search-clear"),
+  instantRegionSelect: document.getElementById("instant-region-select"),
+  deckMonitorToggle: document.getElementById("deck-monitor-toggle"),
+  stopAudioBtn: document.getElementById("stop-audio-btn"),
+  categoryBar: document.getElementById("category-bar"),
+  myInstantsView: document.getElementById("myinstants-view"),
+  pinnedView: document.getElementById("pinned-view"),
+  instantsGrid: document.getElementById("instants-grid"),
+  instantsStatus: document.getElementById("instants-status"),
+  loadMoreInstantsBtn: document.getElementById("load-more-instants-btn"),
+  instantsSentinel: document.getElementById("instants-sentinel"),
   // Add Pad Modal
   openAddPadBtn: document.getElementById("open-add-pad-btn"),
   padModal: document.getElementById("pad-modal"),
@@ -145,9 +196,23 @@ function renderStats() {
   }
 }
 
+function getPinnedAudioSet() {
+  const pads = state.config?.pads || [];
+  const byAudio = new Map();
+  const bySlug = new Map();
+  for (const p of pads) {
+    if (p.audioUrl) byAudio.set(p.audioUrl, p);
+    if (p.myinstantsSlug) bySlug.set(p.myinstantsSlug, p);
+  }
+  return { byAudio, bySlug };
+}
+
 function renderPads() {
   const pads = state.config?.pads || [];
-  els.padCount.textContent = `${pads.length} pads`;
+  els.padCount.textContent = `${pads.length} pinned`;
+  if (els.pinnedTabCount) {
+    els.pinnedTabCount.textContent = String(pads.length);
+  }
   els.padGrid.innerHTML = "";
 
   for (const pad of pads) {
@@ -203,6 +268,13 @@ function renderPads() {
     fireBtn.addEventListener("click", async () => {
       card.classList.add("firing");
       setTimeout(() => card.classList.remove("firing"), 180);
+      if (state.monitorAudio) {
+        void playAlertSound({
+          soundId: pad.soundId,
+          audioUrl: pad.audioUrl,
+          volume: state.config?.volume ?? 0.85,
+        });
+      }
       try {
         await api("/api/trigger", {
           method: "POST",
@@ -223,7 +295,7 @@ function renderPads() {
     } else {
       const iconWrap = document.createElement("div");
       iconWrap.className = "pad-icon";
-      iconWrap.innerHTML = getMemeSvg(pad.mediaId || pad.soundId);
+      iconWrap.innerHTML = getMemeSvg(pad.mediaId || pad.soundId, pad.color);
       fireBtn.appendChild(iconWrap);
     }
 
@@ -330,6 +402,7 @@ function renderAll() {
   renderPads();
   renderSettingsAndRules();
   renderEventLog();
+  renderInstants();
 }
 
 async function saveLikeGoalTarget(rawTarget) {
@@ -579,6 +652,372 @@ els.addPadForm.addEventListener("submit", async (e) => {
   }
 });
 
+// --- MyInstants.com Full Soundboard ---
+
+function setActiveTab(tab) {
+  state.activeTab = tab === "pinned" ? "pinned" : "myinstants";
+  const isMyInstants = state.activeTab === "myinstants";
+  els.tabMyInstants.classList.toggle("active", isMyInstants);
+  els.tabMyInstants.setAttribute("aria-selected", String(isMyInstants));
+  els.tabPinned.classList.toggle("active", !isMyInstants);
+  els.tabPinned.setAttribute("aria-selected", String(!isMyInstants));
+
+  els.myInstantsView.hidden = !isMyInstants;
+  els.pinnedView.hidden = isMyInstants;
+  els.categoryBar.hidden = !isMyInstants;
+  els.instantSearchForm.hidden = !isMyInstants;
+  updateRegionSelectVisibility();
+}
+
+function updateRegionSelectVisibility() {
+  const showRegion =
+    state.activeTab === "myinstants" &&
+    !state.myinstants.query &&
+    state.myinstants.category === "trending";
+  els.instantRegionSelect.hidden = !showRegion;
+}
+
+function renderCategories() {
+  els.categoryBar.innerHTML = "";
+  const activeCat = state.myinstants.query ? "" : state.myinstants.category;
+  for (const cat of state.myinstants.categories) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `cat-pill${cat.id === activeCat ? " active" : ""}`;
+    btn.textContent = cat.label;
+    btn.addEventListener("click", () => {
+      state.myinstants.query = "";
+      els.instantSearchInput.value = "";
+      els.instantSearchClear.hidden = true;
+      state.myinstants.category = cat.id;
+      setActiveTab("myinstants");
+      renderCategories();
+      void loadMyInstants({ reset: true });
+    });
+    els.categoryBar.appendChild(btn);
+  }
+  updateRegionSelectVisibility();
+}
+
+async function fireMyInstant(sound, cardEl) {
+  if (cardEl) {
+    cardEl.classList.add("firing");
+    setTimeout(() => cardEl.classList.remove("firing"), 180);
+  }
+  if (state.monitorAudio) {
+    void playAlertSound({
+      soundId: "vine_boom",
+      audioUrl: sound.audioUrl,
+      volume: state.config?.volume ?? 0.85,
+    });
+  }
+  try {
+    await api("/api/trigger-instant", {
+      method: "POST",
+      body: JSON.stringify({
+        name: sound.name,
+        mp3Path: sound.mp3Path,
+        audioUrl: sound.audioUrl,
+        color: sound.color,
+        slug: sound.slug,
+      }),
+    });
+    showToast(`Fired: ${sound.name}`);
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
+async function togglePinMyInstant(sound) {
+  const { byAudio, bySlug } = getPinnedAudioSet();
+  const existing = bySlug.get(sound.slug) || byAudio.get(sound.audioUrl);
+
+  if (existing) {
+    if (existing.builtin) {
+      showToast(`Already in Pinned Deck: ${existing.name}`);
+      return;
+    }
+    try {
+      await api(`/api/pads/${encodeURIComponent(existing.id)}`, { method: "DELETE" });
+      showToast(`Unpinned: ${sound.name}`);
+    } catch (err) {
+      showToast(err.message);
+    }
+    return;
+  }
+
+  try {
+    await api("/api/pads", {
+      method: "POST",
+      body: JSON.stringify({
+        name: sound.name.slice(0, 40),
+        emoji: "SFX",
+        caption: sound.name.slice(0, 120),
+        soundId: "vine_boom",
+        mediaId: "myinstants_btn",
+        mediaType: "builtin",
+        audioUrl: sound.audioUrl,
+        color: sound.color || "#0645f5",
+        durationMs: 3200,
+        triggerHint: "MyInstants",
+        myinstantsSlug: sound.slug,
+      }),
+    });
+    showToast(`Pinned to Deck: ${sound.name}`);
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
+function renderInstants() {
+  if (!els.instantsGrid) return;
+  const mi = state.myinstants;
+  const { byAudio, bySlug } = getPinnedAudioSet();
+
+  els.instantsGrid.innerHTML = "";
+
+  if (mi.error && mi.items.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "instants-empty";
+    empty.textContent = `Could not load sounds from myinstants.com (${mi.error}). Try again or switch to Pinned.`;
+    els.instantsGrid.appendChild(empty);
+  } else if (!mi.loading && mi.items.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "instants-empty";
+    empty.textContent = mi.query
+      ? `No sounds found on myinstants.com for "${mi.query}".`
+      : "No sounds found in this feed.";
+    els.instantsGrid.appendChild(empty);
+  } else {
+    const frag = document.createDocumentFragment();
+    for (const sound of mi.items) {
+      const pinnedPad = bySlug.get(sound.slug) || byAudio.get(sound.audioUrl);
+      const card = document.createElement("article");
+      card.className = `instant-card${pinnedPad ? " is-pinned" : ""}`;
+      card.style.setProperty("--instant-color", sound.color || "#0645f5");
+
+      const actions = document.createElement("div");
+      actions.className = "instant-actions";
+
+      const testBtn = document.createElement("button");
+      testBtn.type = "button";
+      testBtn.className = "pad-corner-btn";
+      testBtn.title = "Preview sound locally";
+      testBtn.textContent = "Test";
+      testBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        void playAlertSound({
+          soundId: "vine_boom",
+          audioUrl: sound.audioUrl,
+          volume: state.config?.volume ?? 0.85,
+        });
+      });
+
+      const pinBtn = document.createElement("button");
+      pinBtn.type = "button";
+      pinBtn.className = `pad-corner-btn${pinnedPad ? " pinned-btn" : ""}`;
+      pinBtn.title = pinnedPad ? "Pinned in My Deck (click to unpin)" : "Pin to My Deck & Rules";
+      pinBtn.textContent = pinnedPad ? "Pinned" : "+ Pin";
+      pinBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        void togglePinMyInstant(sound);
+      });
+
+      actions.appendChild(testBtn);
+      actions.appendChild(pinBtn);
+      card.appendChild(actions);
+
+      const fireBtn = document.createElement("button");
+      fireBtn.type = "button";
+      fireBtn.className = "instant-fire";
+      fireBtn.title = `Fire "${sound.name}" live on overlay`;
+      fireBtn.addEventListener("click", () => {
+        void fireMyInstant(sound, card);
+      });
+
+      const orb = document.createElement("span");
+      orb.className = "instant-orb";
+      orb.setAttribute("aria-hidden", "true");
+      fireBtn.appendChild(orb);
+
+      const nameEl = document.createElement("div");
+      nameEl.className = "instant-name";
+      nameEl.textContent = sound.name;
+      fireBtn.appendChild(nameEl);
+
+      card.appendChild(fireBtn);
+      frag.appendChild(card);
+    }
+    els.instantsGrid.appendChild(frag);
+  }
+
+  const activeCatLabel =
+    mi.categories.find((c) => c.id === mi.category)?.label || "Trending";
+  const scopeLabel = mi.query
+    ? `search "${mi.query}"`
+    : mi.category === "trending"
+      ? `${activeCatLabel} (${mi.region.toUpperCase()})`
+      : activeCatLabel;
+
+  if (mi.loading) {
+    els.instantsStatus.textContent =
+      mi.items.length > 0
+        ? `Loaded ${mi.items.length} sounds from ${scopeLabel} · Loading more...`
+        : `Loading ${scopeLabel} from myinstants.com...`;
+  } else if (mi.error) {
+    els.instantsStatus.textContent = `Error loading ${scopeLabel}`;
+  } else {
+    els.instantsStatus.textContent = `Showing ${mi.items.length} sounds from ${scopeLabel}${
+      mi.hasMore ? " · Scroll or click Load More for more" : ""
+    }`;
+  }
+
+  els.loadMoreInstantsBtn.hidden = mi.loading || !mi.hasMore;
+}
+
+async function loadMyInstants({ reset = false } = {}) {
+  const mi = state.myinstants;
+  if (mi.loading && !reset) return;
+
+  const nextPage = reset ? 1 : mi.page + 1;
+  const seq = ++mi.fetchSeq;
+  mi.loading = true;
+  mi.error = null;
+  if (reset) {
+    mi.page = 1;
+    mi.items = [];
+    mi.hasMore = false;
+    if (els.myInstantsView) els.myInstantsView.scrollTop = 0;
+  }
+  renderInstants();
+
+  const params = new URLSearchParams();
+  if (mi.query) {
+    params.set("q", mi.query);
+  } else {
+    params.set("category", mi.category);
+    if (mi.category === "trending") {
+      params.set("region", mi.region);
+    }
+  }
+  params.set("page", String(nextPage));
+
+  try {
+    const data = await api(`/api/myinstants/sounds?${params.toString()}`);
+    if (seq !== mi.fetchSeq) return;
+    const incoming = Array.isArray(data.items) ? data.items : [];
+    const seen = new Set(mi.items.map((x) => x.mp3Path));
+    const unique = incoming.filter((x) => !seen.has(x.mp3Path));
+    mi.items = reset ? unique : [...mi.items, ...unique];
+    mi.page = data.page || nextPage;
+    mi.hasMore = Boolean(data.hasMore) && unique.length > 0;
+  } catch (err) {
+    if (seq !== mi.fetchSeq) return;
+    mi.error = err.message || "Network error";
+    mi.hasMore = false;
+  } finally {
+    if (seq === mi.fetchSeq) {
+      mi.loading = false;
+      renderInstants();
+    }
+  }
+}
+
+// MyInstants toolbar bindings
+els.tabMyInstants.addEventListener("click", () => setActiveTab("myinstants"));
+els.tabPinned.addEventListener("click", () => setActiveTab("pinned"));
+
+let searchDebounce = null;
+els.instantSearchInput.addEventListener("input", () => {
+  const val = els.instantSearchInput.value.trim();
+  els.instantSearchClear.hidden = !val;
+  if (searchDebounce) clearTimeout(searchDebounce);
+  searchDebounce = setTimeout(() => {
+    state.myinstants.query = val;
+    renderCategories();
+    void loadMyInstants({ reset: true });
+  }, 360);
+});
+
+els.instantSearchForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (searchDebounce) clearTimeout(searchDebounce);
+  const val = els.instantSearchInput.value.trim();
+  els.instantSearchClear.hidden = !val;
+  state.myinstants.query = val;
+  setActiveTab("myinstants");
+  renderCategories();
+  void loadMyInstants({ reset: true });
+});
+
+els.instantSearchClear.addEventListener("click", () => {
+  if (searchDebounce) clearTimeout(searchDebounce);
+  els.instantSearchInput.value = "";
+  els.instantSearchClear.hidden = true;
+  state.myinstants.query = "";
+  renderCategories();
+  void loadMyInstants({ reset: true });
+});
+
+els.instantRegionSelect.value = state.myinstants.region;
+els.instantRegionSelect.addEventListener("change", () => {
+  state.myinstants.region = els.instantRegionSelect.value;
+  localStorage.setItem("tlb_myinstants_region", state.myinstants.region);
+  void loadMyInstants({ reset: true });
+});
+
+els.deckMonitorToggle.checked = state.monitorAudio;
+els.deckMonitorToggle.addEventListener("change", () => {
+  state.monitorAudio = els.deckMonitorToggle.checked;
+  localStorage.setItem("tlb_monitor_audio", state.monitorAudio ? "1" : "0");
+  showToast(state.monitorAudio ? "Deck audio monitor ON" : "Deck audio monitor OFF");
+});
+
+els.stopAudioBtn.addEventListener("click", async () => {
+  stopAllSounds();
+  try {
+    await api("/api/audio/stop", { method: "POST" });
+    showToast("Stopped all sounds");
+  } catch (err) {
+    showToast(err.message);
+  }
+});
+
+els.loadMoreInstantsBtn.addEventListener("click", () => {
+  void loadMyInstants({ reset: false });
+});
+
+if ("IntersectionObserver" in window && els.instantsSentinel && els.myInstantsView) {
+  const observer = new IntersectionObserver(
+    (entries) => {
+      if (
+        entries.some((e) => e.isIntersecting) &&
+        state.activeTab === "myinstants" &&
+        state.myinstants.hasMore &&
+        !state.myinstants.loading
+      ) {
+        void loadMyInstants({ reset: false });
+      }
+    },
+    { root: els.myInstantsView, rootMargin: "220px" }
+  );
+  observer.observe(els.instantsSentinel);
+}
+
+async function initMyInstants() {
+  renderCategories();
+  try {
+    const meta = await api("/api/myinstants/meta");
+    if (Array.isArray(meta.categories) && meta.categories.length > 0) {
+      state.myinstants.categories = meta.categories;
+      renderCategories();
+    }
+  } catch {
+    // Keep fallback category list
+  }
+  await loadMyInstants({ reset: true });
+}
+
 // WebSocket sync
 function connectWs() {
   const proto = location.protocol === "https:" ? "wss:" : "ws:";
@@ -616,4 +1055,6 @@ function connectWs() {
 }
 
 populateSoundSelect();
+setActiveTab("myinstants");
+void initMyInstants();
 connectWs();
