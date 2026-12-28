@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TikTok Live Board | Control Deck</title>
+  <link rel="stylesheet" href="/deck.css" />
+</head>
+<body>
+  <div class="deck-shell">
+    <!-- Top Connection Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-dot" aria-hidden="true"></div>
+        <div>
+          <h1>TikTok Live Board</h1>
+          <p class="subtitle">Soundboard, meme GIF alerts &amp; live radar</p>
+        </div>
+      </div>
+
+      <form id="connect-form" class="connect-form">
+        <input
+          id="username-input"
+          type="text"
+          placeholder="@yourtiktokhandle"
+          autocomplete="off"
+          aria-label="TikTok username"
+        />
+        <button id="connect-btn" type="submit" class="btn btn-primary">Connect</button>
+        <button id="disconnect-btn" type="button" class="btn btn-ghost" hidden>Disconnect</button>
+      </form>
+
+      <div class="topbar-right">
+        <span id="status-pill" class="status-pill status-disconnected">Disconnected</span>
+        <button id="copy-overlay-btn" type="button" class="btn btn-outline">Copy Overlay URL</button>
+        <a href="/overlay" target="_blank" rel="noopener" class="btn btn-ghost">Open Overlay</a>
+      </div>
+    </header>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <!-- Live Stats Row -->
+    <section class="stats-row" aria-label="Session stats">
+      <div class="stat-card">
+        <span class="stat-label">Viewers</span>
+        <strong id="stat-viewers" class="stat-value">0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Total Likes</span>
+        <strong id="stat-likes" class="stat-value">0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Follows</span>
+        <strong id="stat-follows" class="stat-value">0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Gifts (Coins)</span>
+        <strong id="stat-gifts" class="stat-value">0 (0)</strong>
+      </div>
+      <div class="stat-card stat-goal">
+        <div class="stat-goal-top">
+          <span class="stat-label">Like Goal</span>
+          <span id="stat-goal-text" class="stat-goal-text">0 / 500</span>
+        </div>
+        <div class="mini-track">
+          <div id="stat-goal-fill" class="mini-fill" style="width: 0%"></div>
+        </div>
+      </div>
+      <button id="reset-stats-btn" type="button" class="btn btn-ghost btn-sm">Reset Stats</button>
+    </section>
+
+    <!-- Simulator Bar -->
+    <section class="sim-bar" aria-label="Event simulator">
+      <span class="sim-label">Simulate Live Events:</span>
+      <div class="sim-buttons">
+        <button type="button" class="btn btn-sim" data-sim="follow">Test Follow</button>
+        <button type="button" class="btn btn-sim" data-sim="likes">Test +50 Likes</button>
+        <button type="button" class="btn btn-sim" data-sim="rose">Test Rose</button>
+        <button type="button" class="btn btn-sim" data-sim="big_gift">Test Big Gift</button>
+        <button type="button" class="btn btn-sim" data-sim="hackathon">Test !hackathon</button>
+      </div>
+    </section>
+
+    <!-- Main 2-column Layout -->
+    <main class="main-grid">
+      <!-- Left: Sound & Meme Pad Grid -->
+      <section class="panel pads-panel">
+        <div class="panel-head">
+          <div>
+            <h2>Meme &amp; Sound Pads</h2>
+            <p class="panel-note">Click any pad to fire it live on your overlay</p>
+          </div>
+          <div class="panel-actions">
+            <button id="skip-btn" type="button" class="btn btn-ghost btn-sm">Skip Alert</button>
+            <button id="clear-btn" type="button" class="btn btn-ghost btn-sm">Clear Queue</button>
+            <button id="open-add-pad-btn" type="button" class="btn btn-primary btn-sm">+ Add Custom Meme / Sound</button>
+          </div>
+        </div>
+
+        <div id="pad-grid" class="pad-grid"></div>
+      </section>
+
+      <!-- Right: Settings, Rules & Event Log -->
+      <aside class="side-stack">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Stream Settings</h2>
+          </div>
+
+          <div class="control-group">
+            <label for="volume-range" class="control-label">
+              <span>Master Volume</span>
+              <strong id="volume-readout">85%</strong>
+            </label>
+            <input id="volume-range" type="range" min="0" max="100" value="85" />
+          </div>
+
+          <div class="two-col">
+            <label class="field">
+              <span>Cooldown (ms)</span>
+              <input id="cooldown-input" type="number" min="0" max="60000" step="250" value="2500" />
+            </label>
+            <label class="field">
+              <span>Like Milestone Step</span>
+              <input id="like-step-input" type="number" min="5" max="10000" step="5" value="50" />
+            </label>
+          </div>
+
+          <div class="two-col">
+            <label class="field">
+              <span>Goal Label</span>
+              <input id="goal-label-input" type="text" maxlength="60" value="Live AI Audit Unlock" />
+            </label>
+            <label class="field">
+              <span>Goal Target</span>
+              <input id="goal-target-input" type="number" min="10" max="1000000" step="50" value="500" />
+            </label>
+          </div>
+
+          <div class="toggles">
+            <label class="toggle-row">
+              <input id="auto-react-toggle" type="checkbox" checked />
+              <span>Auto-react to TikTok events</span>
+            </label>
+            <label class="toggle-row">
+              <input id="goal-enabled-toggle" type="checkbox" checked />
+              <span>Show Like Goal bar on overlay</span>
+            </label>
+            <label class="toggle-row">
+              <input id="radar-toggle" type="checkbox" checked />
+              <span>Enable !job / !hackathon / !grant live radar</span>
+            </label>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Auto-Reaction Rules</h2>
+            <p class="panel-note">Map TikTok events to any pad</p>
+          </div>
+          <div id="rules-list" class="rules-list"></div>
+          <button id="save-settings-btn" type="button" class="btn btn-primary btn-full">Save Settings &amp; Rules</button>
+        </section>
+
+        <section class="panel log-panel">
+          <div class="panel-head">
+            <h2>Live Event Log</h2>
+          </div>
+          <ul id="event-log" class="event-log">
+            <li class="log-empty">No events yet. Hit a Test button or connect to your live room.</li>
+          </ul>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Add Custom Meme / Sound Modal -->
+  <div id="pad-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pad-modal-title" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="pad-modal-title">Add Custom Meme / Sound</h2>
+        <button id="close-modal-btn" type="button" class="modal-close" aria-label="Close modal">&times;</button>
+      </div>
+
+      <form id="add-pad-form" class="modal-form">
+        <div class="two-col">
+          <label class="field">
+            <span>Pad Name</span>
+            <input id="pad-name-input" type="text" required maxlength="40" placeholder="e.g. Emotional Damage" />
+          </label>
+          <label class="field">
+            <span>Short Tag (up to 8 chars)</span>
+            <input id="pad-emoji-input" type="text" maxlength="8" placeholder="MEME" value="MEME" />
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Alert Caption</span>
+          <input id="pad-caption-input" type="text" maxlength="120" placeholder="Shown on your overlay when fired" />
+        </label>
+
+        <div class="two-col">
+          <label class="field">
+            <span>Built-in Sound</span>
+            <select id="pad-sound-select"></select>
+          </label>
+          <label class="field">
+            <span>Duration (ms)</span>
+            <input id="pad-duration-input" type="number" min="1000" max="15000" step="200" value="3200" />
+          </label>
+        </div>
+
+        <div class="upload-grid">
+          <label class="field">
+            <span>Upload GIF / Image / MP4 (optional)</span>
+            <input id="pad-media-file" type="file" accept=".gif,.webp,.png,.jpg,.jpeg,.mp4,.webm" />
+            <small id="pad-media-status" class="field-hint">Uses animated starter graphic if blank</small>
+          </label>
+          <label class="field">
+            <span>Upload MP3 / WAV / OGG (optional)</span>
+            <input id="pad-audio-file" type="file" accept=".mp3,.wav,.ogg" />
+            <small id="pad-audio-status" class="field-hint">Overrides built-in sound if uploaded</small>
+          </label>
+        </div>
+
+        <div class="modal-actions">
+          <button id="cancel-modal-btn" type="button" class="btn btn-ghost">Cancel</button>
+          <button id="create-pad-btn" type="submit" class="btn btn-primary">Add Pad</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="/deck.js"></script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TikTok Live Board | Overlay</title>
+  <link rel="stylesheet" href="/overlay.css" />
+</head>
+<body>
+  <div id="overlay-root" class="overlay-root">
+    <!-- Optional Like Goal Bar -->
+    <section id="goal-bar" class="goal-bar" aria-live="polite" hidden>
+      <div class="goal-top">
+        <span class="goal-label" id="goal-label">Live AI Audit Unlock</span>
+        <span class="goal-numbers" id="goal-numbers">0 / 500</span>
+      </div>
+      <div class="goal-track">
+        <div class="goal-fill" id="goal-fill" style="width: 0%"></div>
+      </div>
+    </section>
+
+    <!-- Sequential Alert Stage -->
+    <main id="alert-stage" class="alert-stage" aria-live="assertive"></main>
+
+    <!-- One-click audio unlock banner if browser blocks autoplay -->
+    <button id="audio-unlock" class="audio-unlock" type="button" hidden>
+      Click once to enable live alert audio
+    </button>
+  </div>
+
+  <script type="module" src="/overlay.js"></script>
+</body>
+</html>

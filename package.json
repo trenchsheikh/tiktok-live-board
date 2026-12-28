@@ -1,0 +1,20 @@
+{
+  "name": "tiktok-live-board",
+  "version": "1.0.0",
+  "description": "Programmatic TikTok Live soundboard, meme GIF alert board, and live fhilo.io opportunity radar overlay for TikTok LIVE Studio and OBS.",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "multer": "^1.4.5-lts.2",
+    "tiktok-live-connector": "^2.1.0",
+    "ws": "^8.18.0"
+  }
+}
