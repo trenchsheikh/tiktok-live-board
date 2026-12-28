@@ -39,18 +39,15 @@ Open:
   - **Live Search** across every sound on `myinstants.com` straight from `/deck`.
   - **1-Click Fire & Pin:** Click any sound button to fire it live on `/overlay`, click **Test** to preview locally, or click **+ Pin** to save it permanently into your **Pinned Deck** and map it to Follows, Likes, Gifts, or Chat Rules.
   - **Local Audio Proxy & Disk Cache:** Sounds stream through `/api/myinstants/audio` and cache locally in `data/myinstants-cache/` for instant repeat playback with zero CORS issues (plus automatic Web Audio synth fallback if offline).
-  - **Stop SFX & Deck Monitor:** Cut long sound effects immediately across `/deck` and `/overlay`, or toggle local deck audio monitoring.
+  - **Single-Voice Non-Overlapping Audio:** Clicking or triggering any new sound immediately cuts the previous sound so audio never overlaps. Includes **Stop SFX** and a **Monitor** toggle.
+- **Automatic Random Sounds on Every Like, Follow & Gift:**
+  - Every **Like**, **New Follow**, and **Gift** automatically triggers a random sound from the live MyInstants pool (never repeating the same sound twice in a row).
+  - Open **Rules** anytime to keep any trigger on **Random MyInstants Sound** or pin it to a specific sound pad.
 - **16 Pre-Pinned Meme & Animal Pads** (backed by real MyInstants MP3s + built-in offline synth fallback):
   - **Animals:** Dog Bark, Cow Moo, Cat Meow, Frog Ribbit, Duck Quack, Rooster Crow, Goat Scream
   - **Comedy & Stream Classics:** Fart Poot, Sad Trombone, Cartoon Boing, Vine Boom, MLG Airhorn, Bruh Drop, Level Up, Coin Combo, Crowd Cheer
-- **Live Like Goal Editor:**
-  - Change your Like Goal target directly from the main bar (type any amount or click `100`, `500`, `1K`, `5K` + **Set Goal**) and your `/overlay` updates instantaneously.
 - **Custom Meme & Sound Uploads:**
   - Click **+ Sound** in `/deck` to upload your own `.gif`, `.webp`, `.png`, `.jpg`, `.mp4`, `.webm`, `.mp3`, `.wav`, or `.ogg` files (saved locally in `public/media/uploads/`).
-- **Smart Auto-Reactions & Cooldowns:**
-  - Open **Rules** to map **New Follows**, **Like Milestones**, **Goal Reached**, and **Gift Coin Tiers** (Small 1-9, Medium 10-99, Big 100+) to any pinned or custom pad.
-  - **Guaranteed Gift Audio:** Every gift (even a 1-coin Rose or rapid back-to-back streak) fires immediately with zero cooldown and never drops or plays silently.
-  - Sequential alert queue on `/overlay` (gifts are protected from eviction) with **Skip**, **Clear**, and **Stop SFX** controls.
 - **Built-in Chat Commands:**
   - `!sound <anything>` or `!sfx <anything>` — searches `myinstants.com` live and plays the top matching sound on stream!
   - Quick commands: `!dog`, `!moo`, `!cat`, `!frog`, `!quack`, `!goat`, `!fart`, `!boom`, `!horn`, `!bruh`

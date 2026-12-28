@@ -43,8 +43,8 @@
       </div>
     </header>
 
-    <!-- Row 2: Live Bar (66px) with Stats, Inline Like Goal Editor & Simulators -->
-    <section class="livebar" aria-label="Live stats, like goal, and quick tests">
+    <!-- Row 2: Live Bar with Stats & Quick Tests -->
+    <section class="livebar" aria-label="Live stats and quick tests">
       <div class="stat-group">
         <div class="stat-chip">
           <span>View</span>
@@ -65,43 +65,16 @@
         <button id="reset-stats-btn" type="button" class="chip-btn" title="Reset session stats">Reset</button>
       </div>
 
-      <!-- Inline Like Goal Editor -->
-      <form id="goal-form" class="goal-editor" aria-label="Like Goal editor">
-        <div class="goal-meter">
-          <div class="goal-meter-head">
-            <span id="goal-label-display" class="goal-title">Like Goal</span>
-            <span id="stat-goal-text" class="goal-nums">0 / 500</span>
-          </div>
-          <div class="goal-track">
-            <div id="stat-goal-fill" class="goal-fill" style="width: 0%"></div>
-          </div>
-        </div>
-
-        <div class="goal-controls">
-          <input
-            id="inline-goal-target"
-            type="number"
-            min="10"
-            max="10000000"
-            step="10"
-            value="500"
-            aria-label="Like goal amount"
-          />
-          <button type="submit" class="btn btn-primary btn-xs">Set Goal</button>
-          <div class="goal-presets">
-            <button type="button" class="preset-btn" data-goal="100">100</button>
-            <button type="button" class="preset-btn" data-goal="500">500</button>
-            <button type="button" class="preset-btn" data-goal="1000">1K</button>
-            <button type="button" class="preset-btn" data-goal="5000">5K</button>
-          </div>
-        </div>
-      </form>
+      <div class="auto-banner" title="Likes, follows, and gifts automatically play a random MyInstants sound">
+        <span class="auto-dot" aria-hidden="true"></span>
+        <span>Random Sound on Every Like, Follow &amp; Gift</span>
+      </div>
 
       <div class="sim-strip">
-        <button type="button" class="chip-btn" data-sim="follow">Follow</button>
-        <button type="button" class="chip-btn" data-sim="likes">+50</button>
-        <button type="button" class="chip-btn" data-sim="rose">Rose</button>
-        <button type="button" class="chip-btn" data-sim="big_gift">Big</button>
+        <button type="button" class="chip-btn" data-sim="follow">Test Follow</button>
+        <button type="button" class="chip-btn" data-sim="likes">Test Like</button>
+        <button type="button" class="chip-btn" data-sim="rose">Test Rose</button>
+        <button type="button" class="chip-btn" data-sim="big_gift">Test Big</button>
         <button type="button" class="chip-btn" data-sim="hackathon">!hack</button>
         <span class="strip-sep" aria-hidden="true"></span>
         <button id="skip-btn" type="button" class="chip-btn chip-subtle">Skip</button>
@@ -209,10 +182,6 @@
             <span>Auto-React</span>
           </label>
           <label class="toggle-chip">
-            <input id="goal-enabled-toggle" type="checkbox" checked />
-            <span>Goal Bar</span>
-          </label>
-          <label class="toggle-chip">
             <input id="radar-toggle" type="checkbox" checked />
             <span>Fhilo Radar</span>
           </label>
@@ -289,20 +258,10 @@
       </div>
 
       <div class="modal-form">
-        <div class="three-col">
-          <label class="field">
-            <span>Goal Label</span>
-            <input id="goal-label-input" type="text" maxlength="60" value="Like Goal" />
-          </label>
-          <label class="field">
-            <span>Cooldown (ms)</span>
-            <input id="cooldown-input" type="number" min="0" max="60000" step="250" value="2500" />
-          </label>
-          <label class="field">
-            <span>Like Milestone Step</span>
-            <input id="like-step-input" type="number" min="5" max="10000" step="5" value="50" />
-          </label>
-        </div>
+        <label class="field">
+          <span>Cooldown (ms) — set 0 for instant sound on every like &amp; follow</span>
+          <input id="cooldown-input" type="number" min="0" max="60000" step="250" value="0" />
+        </label>
 
         <div id="rules-list" class="rules-list"></div>
 

@@ -66,13 +66,55 @@ export function createApp(options = {}) {
       fetchImpl: options.myinstantsFetch,
     });
 
+  // Live random sound pool fed by MyInstants feeds + any sounds browsed in the deck
+  const randomPool = new Map();
+  function addToRandomPool(items) {
+    if (!Array.isArray(items)) return;
+    for (const item of items) {
+      if (item && item.audioUrl && randomPool.size < 400) {
+        randomPool.set(item.audioUrl, item);
+      }
+    }
+  }
+
+  function pickRandomFromPool(lastKey = null) {
+    const items = [...randomPool.values()];
+    if (items.length === 0) return null;
+    const candidates = items.length > 1 ? items.filter((s) => s.audioUrl !== lastKey) : items;
+    const list = candidates.length > 0 ? candidates : items;
+    return list[Math.floor(Math.random() * list.length)] || null;
+  }
+
+  async function warmRandomPool() {
+    const seeds = [
+      { category: "trending", region: "us", page: 1 },
+      { category: "memes", page: 1 },
+      { category: "tiktok trends", page: 1 },
+      { category: "viral", page: 1 },
+      { category: "reactions", page: 1 },
+      { category: "sound effects", page: 1 },
+    ];
+    await Promise.allSettled(
+      seeds.map(async (params) => {
+        const res = await myinstants.list(params);
+        addToRandomPool(res.items);
+      })
+    );
+  }
+
+  if (options.warmRandomPool !== false) {
+    void warmRandomPool();
+  }
+
   const configStore = new ConfigStore(configPath);
   const engine = new DecisionEngine(configStore, {
     fhiloLookup: options.fhiloLookup,
+    randomSoundPicker: options.randomSoundPicker || pickRandomFromPool,
     myinstantsSearch:
       options.myinstantsSearch ||
       (async (query) => {
         const res = await myinstants.list({ query, page: 1 });
+        addToRandomPool(res.items);
         return res.items[0] || null;
       }),
   });
@@ -230,7 +272,7 @@ export function createApp(options = {}) {
         event = {
           type: "like",
           user: req.body?.user || "maya_ai",
-          likeCount: Number(req.body?.likeCount) || 50,
+          likeCount: Number(req.body?.likeCount) || 1,
         };
         break;
       case "rose":
@@ -291,8 +333,6 @@ export function createApp(options = {}) {
 
   app.put("/api/config", (req, res) => {
     const config = configStore.update(req.body || {});
-    const forceGoal = req.body?.goal?.target !== undefined;
-    engine.syncGoalTarget(forceGoal);
     const snapshot = getSnapshot();
     broadcast({ type: "state", ...snapshot });
     res.json({ ok: true, config, stats: snapshot.stats });
@@ -364,6 +404,7 @@ export function createApp(options = {}) {
         region: req.query.region,
         page: req.query.page,
       });
+      addToRandomPool(result.items);
       res.json({ ok: true, ...result });
     } catch (err) {
       res.status(502).json({

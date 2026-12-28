@@ -102,9 +102,11 @@ export class TikTokBridge {
     });
 
     conn.on(WebcastEvent.ROOM_USER, (data) => {
+      const count =
+        Number(data?.viewerCount ?? data?.total ?? data?.totalUser ?? data?.mTotal) || 0;
       this.onEvent({
         type: "roomUser",
-        viewerCount: Number(data?.viewerCount) || 0,
+        viewerCount: count,
       });
     });
 
@@ -141,6 +143,10 @@ export class TikTokBridge {
     try {
       const state = await conn.connect();
       if (this.connection !== conn) return this.getStatus();
+      const initialViewers = Number(state?.roomInfo?.user_count ?? state?.viewerCount) || 0;
+      if (initialViewers > 0) {
+        this.onEvent({ type: "roomUser", viewerCount: initialViewers });
+      }
       this.setStatus({
         state: "connected",
         username,

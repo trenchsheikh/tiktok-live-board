@@ -286,110 +286,32 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Inline Like Goal Editor */
-.goal-editor {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex: 1;
-  min-width: 260px;
-  height: 44px;
-  padding: 0 10px;
-  border-radius: 10px;
-  background: rgba(6, 69, 245, 0.1);
-  border: 1px solid var(--blue);
-}
-
-.goal-meter {
-  flex: 1;
-  min-width: 90px;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.goal-meter-head {
-  display: flex;
-  justify-content: space-between;
+/* Auto random sound status banner */
+.auto-banner {
+  display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 11px;
-  font-weight: 800;
-  line-height: 1;
-}
-
-.goal-title {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: rgba(6, 69, 245, 0.12);
+  border: 1px solid var(--blue);
   color: #dbeafe;
+  font-size: 11.5px;
+  font-weight: 800;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  margin-right: auto;
 }
 
-.goal-nums {
-  color: var(--blue-tint);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.goal-track {
+.auto-dot {
+  width: 8px;
   height: 8px;
   border-radius: 999px;
-  background: var(--bg);
-  overflow: hidden;
-}
-
-.goal-fill {
-  height: 100%;
-  background: linear-gradient(90deg, #0645f5, #60a5fa);
-  border-radius: 999px;
-  transition: width 0.25s ease;
-}
-
-.goal-controls {
-  display: flex;
-  align-items: center;
-  gap: 5px;
+  background: #22c55e;
+  box-shadow: 0 0 8px rgba(34, 197, 94, 0.75);
   flex-shrink: 0;
-}
-
-.goal-controls input {
-  width: 68px;
-  height: 28px;
-  border-radius: 7px;
-  border: 1px solid var(--border-hi);
-  background: var(--bg);
-  color: #ffffff;
-  font-size: 12px;
-  font-weight: 800;
-  padding: 0 7px;
-  font-variant-numeric: tabular-nums;
-}
-
-.goal-controls input:focus {
-  outline: 2px solid var(--blue);
-}
-
-.goal-presets {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-}
-
-.preset-btn {
-  height: 26px;
-  padding: 0 7px;
-  border-radius: 6px;
-  border: 1px solid var(--border);
-  background: var(--surface-2);
-  color: #dbeafe;
-  font-size: 10.5px;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.preset-btn:hover {
-  border-color: var(--blue);
-  background: var(--blue-soft);
 }
 
 /* Simulator strip */
@@ -1042,8 +964,8 @@ body {
 
 .feed-toggles {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 5px;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
   padding-top: 10px;
   margin-top: 10px;
   border-top: 1px solid var(--border);

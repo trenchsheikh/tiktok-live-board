@@ -3,8 +3,7 @@ import { getMemeSvg } from "./memes.js";
 
 const RULE_LABELS = {
   follow: "New Follow",
-  likeMilestone: "Like Milestone",
-  goalReached: "Goal Reached",
+  like: "Like Received",
   giftSmall: "Small Gift (1-9)",
   giftMedium: "Medium Gift (10-99)",
   giftBig: "Big Gift (100+)",
@@ -65,18 +64,12 @@ const els = {
   statFollows: document.getElementById("stat-follows"),
   statGifts: document.getElementById("stat-gifts"),
   resetStatsBtn: document.getElementById("reset-stats-btn"),
-  goalForm: document.getElementById("goal-form"),
-  goalLabelDisplay: document.getElementById("goal-label-display"),
-  statGoalText: document.getElementById("stat-goal-text"),
-  statGoalFill: document.getElementById("stat-goal-fill"),
-  inlineGoalTarget: document.getElementById("inline-goal-target"),
   skipBtn: document.getElementById("skip-btn"),
   clearBtn: document.getElementById("clear-btn"),
   padGrid: document.getElementById("pad-grid"),
   padCount: document.getElementById("pad-count"),
   eventLog: document.getElementById("event-log"),
   autoReactToggle: document.getElementById("auto-react-toggle"),
-  goalEnabledToggle: document.getElementById("goal-enabled-toggle"),
   radarToggle: document.getElementById("radar-toggle"),
   toast: document.getElementById("toast"),
   // MyInstants Soundboard
@@ -117,9 +110,7 @@ const els = {
   settingsModal: document.getElementById("settings-modal"),
   closeSettingsBtn: document.getElementById("close-settings-btn"),
   cancelSettingsBtn: document.getElementById("cancel-settings-btn"),
-  goalLabelInput: document.getElementById("goal-label-input"),
   cooldownInput: document.getElementById("cooldown-input"),
-  likeStepInput: document.getElementById("like-step-input"),
   rulesList: document.getElementById("rules-list"),
   saveSettingsBtn: document.getElementById("save-settings-btn"),
 };
@@ -184,16 +175,6 @@ function renderStats() {
   els.statLikes.textContent = String(s.totalLikes || 0);
   els.statFollows.textContent = String(s.sessionFollows || 0);
   els.statGifts.textContent = String(s.sessionGifts || 0);
-
-  const progress = Number(s.goalProgress) || 0;
-  const target = Math.max(10, Number(s.goalTarget) || Number(state.config?.goal?.target) || 500);
-  const pct = Math.min(100, Math.round((progress / target) * 100));
-  els.statGoalText.textContent = `${progress} / ${target}`;
-  els.statGoalFill.style.width = `${pct}%`;
-
-  if (document.activeElement !== els.inlineGoalTarget) {
-    els.inlineGoalTarget.value = String(target);
-  }
 }
 
 function getPinnedAudioSet() {
@@ -239,6 +220,7 @@ function renderPads() {
         soundId: pad.soundId,
         audioUrl: pad.audioUrl,
         volume: state.config?.volume ?? 0.85,
+        interrupt: true,
       });
     });
     cornerBtns.appendChild(previewBtn);
@@ -268,13 +250,6 @@ function renderPads() {
     fireBtn.addEventListener("click", async () => {
       card.classList.add("firing");
       setTimeout(() => card.classList.remove("firing"), 180);
-      if (state.monitorAudio) {
-        void playAlertSound({
-          soundId: pad.soundId,
-          audioUrl: pad.audioUrl,
-          volume: state.config?.volume ?? 0.85,
-        });
-      }
       try {
         await api("/api/trigger", {
           method: "POST",
@@ -325,18 +300,14 @@ function renderSettingsAndRules() {
   const volPct = Math.round((cfg.volume ?? 0.85) * 100);
   els.volumeRange.value = String(volPct);
   els.volumeReadout.textContent = `${volPct}%`;
-  els.goalLabelDisplay.textContent = cfg.goal?.label || "Like Goal";
-  els.goalLabelInput.value = cfg.goal?.label || "Like Goal";
-  els.cooldownInput.value = String(cfg.cooldownMs ?? 2500);
-  els.likeStepInput.value = String(cfg.likeMilestoneStep ?? 50);
+  els.cooldownInput.value = String(cfg.cooldownMs ?? 0);
   els.autoReactToggle.checked = Boolean(cfg.autoReactEnabled);
-  els.goalEnabledToggle.checked = Boolean(cfg.goal?.enabled);
   els.radarToggle.checked = Boolean(cfg.fhiloRadarEnabled);
 
   const pads = cfg.pads || [];
   els.rulesList.innerHTML = "";
   for (const [ruleKey, label] of Object.entries(RULE_LABELS)) {
-    const rule = cfg.rules?.[ruleKey] || { enabled: true, padId: pads[0]?.id };
+    const rule = cfg.rules?.[ruleKey] || { enabled: true, padId: "random" };
     const row = document.createElement("div");
     row.className = "rule-row";
     row.dataset.ruleKey = ruleKey;
@@ -354,6 +325,13 @@ function renderSettingsAndRules() {
 
     const select = document.createElement("select");
     select.dataset.field = "padId";
+
+    const randomOpt = document.createElement("option");
+    randomOpt.value = "random";
+    randomOpt.textContent = "Random MyInstants Sound";
+    if (!rule.padId || rule.padId === "random") randomOpt.selected = true;
+    select.appendChild(randomOpt);
+
     for (const pad of pads) {
       const opt = document.createElement("option");
       opt.value = pad.id;
@@ -374,7 +352,7 @@ function renderEventLog() {
   if (events.length === 0) {
     const empty = document.createElement("li");
     empty.className = "log-empty";
-    empty.textContent = "Tap any pad or hit a test button to fire live alerts.";
+    empty.textContent = "Tap any sound or hit a test button to fire live alerts.";
     els.eventLog.appendChild(empty);
     return;
   }
@@ -403,20 +381,6 @@ function renderAll() {
   renderSettingsAndRules();
   renderEventLog();
   renderInstants();
-}
-
-async function saveLikeGoalTarget(rawTarget) {
-  const target = Math.max(10, Math.round(Number(rawTarget) || 500));
-  els.inlineGoalTarget.value = String(target);
-  try {
-    await api("/api/config", {
-      method: "PUT",
-      body: JSON.stringify({ goal: { target, step: target } }),
-    });
-    showToast(`Like Goal set to ${target}`);
-  } catch (err) {
-    showToast(err.message);
-  }
 }
 
 // Connection
@@ -457,18 +421,6 @@ els.copyOverlayBtn.addEventListener("click", async () => {
   }
 });
 
-// Inline Like Goal Form & Presets
-els.goalForm.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  await saveLikeGoalTarget(els.inlineGoalTarget.value);
-});
-
-document.querySelectorAll("[data-goal]").forEach((btn) => {
-  btn.addEventListener("click", async () => {
-    await saveLikeGoalTarget(btn.getAttribute("data-goal"));
-  });
-});
-
 // Quick Volume & Toggles (instant save)
 let volumeTimer = null;
 els.volumeRange.addEventListener("input", () => {
@@ -488,14 +440,6 @@ els.autoReactToggle.addEventListener("change", () => {
     body: JSON.stringify({ autoReactEnabled: els.autoReactToggle.checked }),
   });
   showToast(els.autoReactToggle.checked ? "Auto-React ON" : "Auto-React OFF");
-});
-
-els.goalEnabledToggle.addEventListener("change", () => {
-  void api("/api/config", {
-    method: "PUT",
-    body: JSON.stringify({ goal: { enabled: els.goalEnabledToggle.checked } }),
-  });
-  showToast(els.goalEnabledToggle.checked ? "Goal Bar shown" : "Goal Bar hidden");
 });
 
 els.radarToggle.addEventListener("change", () => {
@@ -528,13 +472,15 @@ document.querySelectorAll("[data-sim]").forEach((btn) => {
 });
 
 els.skipBtn.addEventListener("click", async () => {
+  stopAllSounds();
   await api("/api/queue/skip", { method: "POST" });
   showToast("Skipped alert");
 });
 
 els.clearBtn.addEventListener("click", async () => {
+  stopAllSounds();
   await api("/api/queue/clear", { method: "POST" });
-  showToast("Queue cleared");
+  showToast("Cleared overlay");
 });
 
 // Settings & Rules Modal
@@ -566,8 +512,6 @@ els.saveSettingsBtn.addEventListener("click", async () => {
       method: "PUT",
       body: JSON.stringify({
         cooldownMs: Number(els.cooldownInput.value),
-        likeMilestoneStep: Number(els.likeStepInput.value),
-        goal: { label: els.goalLabelInput.value.trim() || "Like Goal" },
         rules,
       }),
     });
@@ -703,13 +647,6 @@ async function fireMyInstant(sound, cardEl) {
   if (cardEl) {
     cardEl.classList.add("firing");
     setTimeout(() => cardEl.classList.remove("firing"), 180);
-  }
-  if (state.monitorAudio) {
-    void playAlertSound({
-      soundId: "vine_boom",
-      audioUrl: sound.audioUrl,
-      volume: state.config?.volume ?? 0.85,
-    });
   }
   try {
     await api("/api/trigger-instant", {
@@ -1042,6 +979,19 @@ function connectWs() {
     } else if (msg.type === "stats") {
       state.stats = msg.stats;
       renderStats();
+    } else if (msg.type === "alert" && msg.alert) {
+      if (state.monitorAudio) {
+        void playAlertSound({
+          soundId: msg.alert.soundId,
+          audioUrl: msg.alert.audioUrl,
+          volume: state.config?.volume ?? 0.85,
+          interrupt: true,
+        });
+      }
+    } else if (msg.type === "queue_control") {
+      if (msg.action === "skip" || msg.action === "clear" || msg.action === "stop_audio") {
+        stopAllSounds();
+      }
     } else if (msg.type === "event" && msg.event) {
       state.events.unshift(msg.event);
       if (state.events.length > 60) state.events.length = 60;

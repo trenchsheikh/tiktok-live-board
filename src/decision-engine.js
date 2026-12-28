@@ -12,24 +12,23 @@ export class DecisionEngine {
     this.configStore = configStore;
     this.fhiloLookup = options.fhiloLookup || lookupFhiloOpportunity;
     this.myinstantsSearch = options.myinstantsSearch || null;
+    this.randomSoundPicker = options.randomSoundPicker || null;
+    this.randomFn = options.randomFn || Math.random;
     this.now = options.now || (() => Date.now());
     this.lastFiredAt = new Map();
     this.giftStreaks = new Map();
     this.eventLog = [];
+    this.lastRandomKey = null;
     this.stats = this.createInitialStats();
-    this.lastLikeMilestone = 0;
   }
 
   createInitialStats() {
-    const goal = this.configStore.get().goal;
     return {
       viewers: 0,
       totalLikes: 0,
       sessionFollows: 0,
       sessionGifts: 0,
       sessionCoins: 0,
-      goalProgress: 0,
-      goalTarget: goal?.target || 500,
     };
   }
 
@@ -41,16 +40,8 @@ export class DecisionEngine {
     return [...this.eventLog];
   }
 
-  syncGoalTarget(force = false) {
-    const cfgTarget = Math.max(10, Math.round(Number(this.configStore.get().goal?.target) || 500));
-    if (force || this.stats.goalProgress === 0 || this.stats.goalTarget < cfgTarget) {
-      this.stats.goalTarget = cfgTarget;
-    }
-  }
-
   resetStats() {
     this.stats = this.createInitialStats();
-    this.lastLikeMilestone = 0;
     this.lastFiredAt.clear();
     this.giftStreaks.clear();
     return this.getStats();
@@ -70,7 +61,7 @@ export class DecisionEngine {
   }
 
   isOnCooldown(cooldownKey) {
-    const cooldownMs = this.configStore.get().cooldownMs ?? 2500;
+    const cooldownMs = this.configStore.get().cooldownMs ?? 0;
     if (cooldownMs <= 0) return false;
     const prev = this.lastFiredAt.get(cooldownKey) || 0;
     const current = this.now();
@@ -96,7 +87,7 @@ export class DecisionEngine {
       user: meta.user || null,
       badge: meta.badge || null,
       color: pad.color || "#0645f5",
-      durationMs: meta.durationMs || pad.durationMs || 3200,
+      durationMs: meta.durationMs || pad.durationMs || 2800,
       radar: meta.radar || null,
     };
   }
@@ -104,6 +95,54 @@ export class DecisionEngine {
   findPad(padId) {
     const pads = this.configStore.get().pads;
     return pads.find((p) => p.id === padId) || pads[0] || null;
+  }
+
+  pickRandomPad() {
+    if (typeof this.randomSoundPicker === "function") {
+      try {
+        const picked = this.randomSoundPicker(this.lastRandomKey);
+        if (picked && picked.audioUrl) {
+          this.lastRandomKey = picked.audioUrl || picked.slug || picked.id;
+          return {
+            id: `instant-${String(picked.slug || picked.id || "rand").slice(0, 48)}`,
+            name: String(picked.name || "Random Sound").slice(0, 60),
+            emoji: "SFX",
+            soundId: "vine_boom",
+            audioUrl: picked.audioUrl,
+            mediaType: "builtin",
+            mediaId: "myinstants_btn",
+            mediaUrl: null,
+            caption: String(picked.name || "Random Sound").slice(0, 120),
+            color: /^#[0-9a-fA-F]{6}$/.test(String(picked.color || ""))
+              ? String(picked.color)
+              : "#0645f5",
+            durationMs: 2600,
+          };
+        }
+      } catch {
+        // Fall through to local pad pool
+      }
+    }
+
+    const allPads = this.configStore.get().pads || [];
+    const audible = allPads.filter((p) => p.audioUrl || (p.soundId && p.soundId !== "none"));
+    const pool = audible.length > 0 ? audible : allPads;
+    if (pool.length === 0) return null;
+
+    const candidates =
+      pool.length > 1 ? pool.filter((p) => (p.audioUrl || p.id) !== this.lastRandomKey) : pool;
+    const list = candidates.length > 0 ? candidates : pool;
+    const idx = Math.floor(this.randomFn() * list.length) % list.length;
+    const chosen = list[idx];
+    this.lastRandomKey = chosen.audioUrl || chosen.id;
+    return chosen;
+  }
+
+  resolveRulePad(padId) {
+    if (!padId || padId === "random") {
+      return this.pickRandomPad();
+    }
+    return this.findPad(padId);
   }
 
   triggerPad(padId, meta = {}) {
@@ -131,9 +170,10 @@ export class DecisionEngine {
     const color = /^#[0-9a-fA-F]{6}$/.test(String(instant.color || ""))
       ? String(instant.color)
       : "#0645f5";
-    const slug = String(instant.slug || instant.id || "sound")
-      .replace(/[^a-zA-Z0-9_-]/g, "")
-      .slice(0, 64) || "sound";
+    const slug =
+      String(instant.slug || instant.id || "sound")
+        .replace(/[^a-zA-Z0-9_-]/g, "")
+        .slice(0, 64) || "sound";
 
     const pad = {
       id: `instant-${slug}`,
@@ -146,7 +186,7 @@ export class DecisionEngine {
       mediaUrl: null,
       caption: meta.caption || name,
       color,
-      durationMs: Math.max(1500, Math.min(15000, Number(meta.durationMs) || 3200)),
+      durationMs: Math.max(1500, Math.min(15000, Number(meta.durationMs) || 3000)),
     };
 
     const alert = this.buildAlertFromPad(pad, {
@@ -189,15 +229,17 @@ export class DecisionEngine {
         this.stats.sessionFollows += 1;
         const rule = cfg.rules.follow;
         let triggered = null;
-        if (cfg.autoReactEnabled && rule?.enabled && !this.isOnCooldown(`follow:${user}`)) {
-          const pad = this.findPad(rule.padId);
+        if (cfg.autoReactEnabled && rule?.enabled !== false && !this.isOnCooldown(`follow:${user}`)) {
+          const pad = this.resolveRulePad(rule?.padId || "random");
           if (pad) {
             alerts.push(
               this.buildAlertFromPad(pad, {
                 type: "follow",
                 user,
                 badge: "NEW FOLLOW",
-                caption: renderTemplate(rule.template, { user }),
+                caption: renderTemplate(rule?.template || "Welcome to the stream, @{user}!", {
+                  user,
+                }),
               })
             );
             triggered = pad.name;
@@ -215,66 +257,25 @@ export class DecisionEngine {
       case "like": {
         const delta = Math.max(1, Math.round(Number(event.likeCount) || 1));
         this.stats.totalLikes += delta;
-        this.stats.goalProgress += delta;
+        const rule = cfg.rules.like;
         let triggered = null;
 
-        // Check goal reached first so the big celebration fires cleanly
-        const goal = cfg.goal || { enabled: true, target: 500, step: 500 };
-        if (goal.enabled && this.stats.goalProgress >= this.stats.goalTarget) {
-          const reachedTarget = this.stats.goalTarget;
-          const step = Math.max(10, Math.round(Number(goal.step) || 500));
-          while (this.stats.goalProgress >= this.stats.goalTarget) {
-            this.stats.goalProgress -= this.stats.goalTarget;
-            this.stats.goalTarget += step;
-          }
-          const goalRule = cfg.rules.goalReached;
-          if (cfg.autoReactEnabled && goalRule?.enabled) {
-            const pad = this.findPad(goalRule.padId);
-            if (pad) {
-              alerts.push(
-                this.buildAlertFromPad(pad, {
-                  type: "goal",
+        if (cfg.autoReactEnabled && rule?.enabled !== false && !this.isOnCooldown("like")) {
+          const pad = this.resolveRulePad(rule?.padId || "random");
+          if (pad) {
+            alerts.push(
+              this.buildAlertFromPad(pad, {
+                type: "like",
+                user,
+                badge: `+${delta} LIKES`,
+                caption: renderTemplate(rule?.template || "@{user} sent +{count} likes!", {
                   user,
-                  badge: "GOAL REACHED",
-                  caption: renderTemplate(goalRule.template, {
-                    target: reachedTarget,
-                    user,
-                    likes: this.stats.totalLikes,
-                  }),
-                })
-              );
-              triggered = pad.name;
-            }
-          }
-        }
-
-        // Check periodic like milestone
-        const step = Math.max(5, Math.round(Number(cfg.likeMilestoneStep) || 50));
-        const currentMilestone = Math.floor(this.stats.totalLikes / step) * step;
-        if (currentMilestone > this.lastLikeMilestone && currentMilestone > 0) {
-          this.lastLikeMilestone = currentMilestone;
-          const likeRule = cfg.rules.likeMilestone;
-          if (
-            alerts.length === 0 &&
-            cfg.autoReactEnabled &&
-            likeRule?.enabled &&
-            !this.isOnCooldown("like_milestone")
-          ) {
-            const pad = this.findPad(likeRule.padId);
-            if (pad) {
-              alerts.push(
-                this.buildAlertFromPad(pad, {
-                  type: "like",
-                  user,
-                  badge: `${currentMilestone} LIKES`,
-                  caption: renderTemplate(likeRule.template, {
-                    likes: currentMilestone,
-                    user,
-                  }),
-                })
-              );
-              triggered = pad.name;
-            }
+                  count: delta,
+                  likes: this.stats.totalLikes,
+                }),
+              })
+            );
+            triggered = pad.name;
           }
         }
 
@@ -291,7 +292,8 @@ export class DecisionEngine {
         const giftName = String(event.giftName || "Gift").slice(0, 60);
         const repeatCount = Math.max(1, Math.round(Number(event.repeatCount) || 1));
         const diamondCount = Math.max(1, Math.round(Number(event.diamondCount) || 1));
-        const isStreak = Number(event.giftType) === 1 || event.repeatEnd === false || Boolean(event.groupId);
+        const isStreak =
+          Number(event.giftType) === 1 || event.repeatEnd === false || Boolean(event.groupId);
         const streakKey = `${user}:${event.giftId || giftName}:${event.groupId || "streak"}`;
         const currentTime = this.now();
 
@@ -337,9 +339,9 @@ export class DecisionEngine {
         }
 
         const rule = cfg.rules[tierKey];
-        const chosenPadId = overridePadId || rule?.padId || "vine-boom";
+        const chosenPadId = overridePadId || rule?.padId || "random";
         const pad =
-          this.findPad(chosenPadId) ||
+          this.resolveRulePad(chosenPadId) ||
           this.findPad("vine-boom") || {
             id: "vine-boom",
             name: "Vine Boom",
@@ -474,7 +476,7 @@ export class DecisionEngine {
                   mediaId: "myinstants_btn",
                   mediaUrl: null,
                   color: hit.color || "#0645f5",
-                  durationMs: 3200,
+                  durationMs: 3000,
                 };
                 alerts.push(
                   this.buildAlertFromPad(pad, {

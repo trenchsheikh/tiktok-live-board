@@ -1,44 +1,22 @@
 import { playAlertSound, stopAllSounds, unlockAudio } from "./synth.js";
 import { createMemeVisual } from "./memes.js";
 
-const goalBar = document.getElementById("goal-bar");
-const goalLabel = document.getElementById("goal-label");
-const goalNumbers = document.getElementById("goal-numbers");
-const goalFill = document.getElementById("goal-fill");
 const alertStage = document.getElementById("alert-stage");
-const audioUnlockBtn = document.getElementById("audio-unlock");
+const audioEnableBtn = document.getElementById("audio-enable");
 
-let config = { volume: 0.85, goal: { enabled: true, label: "Live AI Audit Unlock", target: 500 } };
-let stats = { goalProgress: 0, goalTarget: 500 };
-
-const queue = [];
+let config = { volume: 0.85 };
 let currentTimer = null;
 let currentCard = null;
-let isPlaying = false;
+let activePlayToken = 0;
 
-function updateGoalBar() {
-  const goal = config.goal || {};
-  if (!goal.enabled) {
-    goalBar.hidden = true;
-    return;
-  }
-  goalBar.hidden = false;
-  const progress = Math.max(0, Number(stats.goalProgress) || 0);
-  const target = Math.max(1, Number(stats.goalTarget) || Number(goal.target) || 500);
-  const pct = Math.min(100, Math.round((progress / target) * 100));
-  goalLabel.textContent = goal.label || "Live Like Goal";
-  goalNumbers.textContent = `${progress} / ${target}`;
-  goalFill.style.width = `${pct}%`;
+function showAudioPrompt() {
+  audioEnableBtn.hidden = false;
 }
 
-function showUnlockPrompt() {
-  audioUnlockBtn.hidden = false;
-}
-
-audioUnlockBtn.addEventListener("click", async () => {
+audioEnableBtn.addEventListener("click", async () => {
   const ok = await unlockAudio();
   if (ok) {
-    audioUnlockBtn.hidden = true;
+    audioEnableBtn.hidden = true;
   }
 });
 
@@ -46,7 +24,7 @@ window.addEventListener(
   "pointerdown",
   async () => {
     const ok = await unlockAudio();
-    if (ok) audioUnlockBtn.hidden = true;
+    if (ok) audioEnableBtn.hidden = true;
   },
   { once: true }
 );
@@ -95,30 +73,31 @@ function renderAlertCard(alert) {
   return card;
 }
 
-function finishCurrent() {
+function dismissCurrentCard() {
   if (currentTimer) {
     clearTimeout(currentTimer);
     currentTimer = null;
   }
-  if (!currentCard) {
-    isPlaying = false;
-    void processQueue();
-    return;
-  }
+  if (!currentCard) return;
   const el = currentCard;
   currentCard = null;
   el.classList.add("exit");
   setTimeout(() => {
     el.remove();
-    isPlaying = false;
-    void processQueue();
-  }, 290);
+  }, 260);
 }
 
-async function processQueue() {
-  if (isPlaying || queue.length === 0) return;
-  isPlaying = true;
-  const alert = queue.shift();
+async function showAlertNow(alert) {
+  if (!alert) return;
+  const token = ++activePlayToken;
+
+  // Immediately stop any currently playing sound so sounds never overlap
+  stopAllSounds();
+
+  if (currentTimer) {
+    clearTimeout(currentTimer);
+    currentTimer = null;
+  }
 
   alertStage.innerHTML = "";
   const card = renderAlertCard(alert);
@@ -129,48 +108,31 @@ async function processQueue() {
     soundId: alert.soundId,
     audioUrl: alert.audioUrl,
     volume: config.volume ?? 0.85,
+    interrupt: true,
   });
+  if (token !== activePlayToken) return;
+
   if (!played) {
-    showUnlockPrompt();
+    showAudioPrompt();
   }
 
-  const duration = Math.max(1200, Math.min(15000, Number(alert.durationMs) || 3200));
+  const duration = Math.max(1200, Math.min(15000, Number(alert.durationMs) || 3000));
   currentTimer = setTimeout(() => {
-    finishCurrent();
+    if (token === activePlayToken) {
+      dismissCurrentCard();
+    }
   }, duration);
 }
 
-function enqueue(alert) {
-  if (!alert) return;
-  if (queue.length >= 20) {
-    const dropIdx = queue.findIndex((item) => item.type !== "gift");
-    if (dropIdx >= 0) {
-      queue.splice(dropIdx, 1);
-    } else if (alert.type !== "gift") {
-      return;
-    }
-  }
-  queue.push(alert);
-  void processQueue();
-}
-
-function skipCurrent() {
+function clearAll() {
+  activePlayToken += 1;
   stopAllSounds();
-  if (currentCard) {
-    finishCurrent();
-  }
-}
-
-function clearQueue() {
-  stopAllSounds();
-  queue.length = 0;
   if (currentTimer) {
     clearTimeout(currentTimer);
     currentTimer = null;
   }
   alertStage.innerHTML = "";
   currentCard = null;
-  isPlaying = false;
 }
 
 function connectWs() {
@@ -186,16 +148,10 @@ function connectWs() {
     }
     if (msg.type === "state") {
       if (msg.config) config = msg.config;
-      if (msg.stats) stats = msg.stats;
-      updateGoalBar();
-    } else if (msg.type === "stats" && msg.stats) {
-      stats = msg.stats;
-      updateGoalBar();
     } else if (msg.type === "alert" && msg.alert) {
-      enqueue(msg.alert);
+      void showAlertNow(msg.alert);
     } else if (msg.type === "queue_control") {
-      if (msg.action === "skip") skipCurrent();
-      if (msg.action === "clear") clearQueue();
+      if (msg.action === "skip" || msg.action === "clear") clearAll();
       if (msg.action === "stop_audio") stopAllSounds();
     }
   });
@@ -206,4 +162,3 @@ function connectWs() {
 }
 
 connectWs();
-updateGoalBar();

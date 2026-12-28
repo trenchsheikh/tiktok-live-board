@@ -20,6 +20,7 @@ async function startTestServer(extra = {}) {
   const ctx = createApp({
     configPath: paths.configPath,
     uploadDir: paths.uploadDir,
+    warmRandomPool: false,
     fhiloLookup: async (_q, kind) => ({
       title: "Cloud9 x JetBrains Hackathon",
       kind,
@@ -36,20 +37,27 @@ async function startTestServer(extra = {}) {
   return { ...ctx, baseUrl, port, paths };
 }
 
-test("serves deck/overlay HTML, REST state, custom pads, config, and upload validation", async () => {
+test("serves deck/overlay HTML without Live Unlock, REST state, custom pads, config, and upload validation", async () => {
   const srv = await startTestServer();
   try {
     const deckRes = await fetch(`${srv.baseUrl}/deck`);
     assert.equal(deckRes.status, 200);
-    assert.match(await deckRes.text(), /Live Board/);
+    const deckHtml = await deckRes.text();
+    assert.match(deckHtml, /Live Board/);
+    assert.doesNotMatch(deckHtml, /Live AI Audit Unlock/i);
+    assert.doesNotMatch(deckHtml, /goal-form/);
 
     const overlayRes = await fetch(`${srv.baseUrl}/overlay`);
     assert.equal(overlayRes.status, 200);
-    assert.match(await overlayRes.text(), /alert-stage/);
+    const overlayHtml = await overlayRes.text();
+    assert.match(overlayHtml, /alert-stage/);
+    assert.doesNotMatch(overlayHtml, /Live AI Audit Unlock/i);
+    assert.doesNotMatch(overlayHtml, /goal-bar/);
 
     const stateRes = await fetch(`${srv.baseUrl}/api/state`);
     const state = await stateRes.json();
     assert.equal(state.config.pads.length, 16);
+    assert.equal(state.config.goal, undefined);
     assert.equal(state.connection.state, "disconnected");
 
     // Add custom pad
@@ -67,21 +75,25 @@ test("serves deck/overlay HTML, REST state, custom pads, config, and upload vali
     const added = await addRes.json();
     assert.equal(added.pad.name, "Test Meme");
 
-    // Update config + Like Goal target
-    await fetch(`${srv.baseUrl}/api/simulate`, {
+    // Simulate a single like -> triggers a random sound alert immediately
+    const likeSimRes = await fetch(`${srv.baseUrl}/api/simulate`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ scenario: "likes" }),
+      body: JSON.stringify({ scenario: "likes", likeCount: 1 }),
     });
+    const likeSim = await likeSimRes.json();
+    assert.equal(likeSim.alerts.length, 1);
+    assert.equal(likeSim.alerts[0].type, "like");
+    assert.ok(likeSim.alerts[0].audioUrl);
+
     const cfgRes = await fetch(`${srv.baseUrl}/api/config`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ volume: 0.5, cooldownMs: 1000, goal: { target: 250, step: 250 } }),
+      body: JSON.stringify({ volume: 0.5, cooldownMs: 1000 }),
     });
     const cfgData = await cfgRes.json();
     assert.equal(cfgData.config.volume, 0.5);
     assert.equal(cfgData.config.cooldownMs, 1000);
-    assert.equal(cfgData.stats.goalTarget, 250);
 
     // Reject unsupported upload extension
     const badForm = new FormData();

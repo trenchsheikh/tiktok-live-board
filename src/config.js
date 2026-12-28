@@ -269,48 +269,37 @@ export const VALID_SOUND_IDS = new Set([
 
 export function createDefaultConfig() {
   return {
+    configVersion: 2,
     tiktokUsername: "",
     volume: 0.85,
-    cooldownMs: 2500,
+    cooldownMs: 0,
     autoReactEnabled: true,
     fhiloRadarEnabled: true,
-    likeMilestoneStep: 50,
-    goal: {
-      enabled: true,
-      label: "Like Goal",
-      target: 500,
-      step: 500,
-    },
     pads: structuredClone(DEFAULT_PADS),
     rules: {
       follow: {
         enabled: true,
-        padId: "level-up",
+        padId: "random",
         template: "Welcome to the stream, @{user}!",
       },
-      likeMilestone: {
+      like: {
         enabled: true,
-        padId: "coin-combo",
-        template: "{likes} Likes! Keep tapping!",
-      },
-      goalReached: {
-        enabled: true,
-        padId: "crowd-cheer",
-        template: "GOAL SMASHED! {target} Likes unlocked!",
+        padId: "random",
+        template: "@{user} sent +{count} likes!",
       },
       giftSmall: {
         enabled: true,
-        padId: "vine-boom",
+        padId: "random",
         template: "@{user} sent {count}x {gift}!",
       },
       giftMedium: {
         enabled: true,
-        padId: "airhorn",
+        padId: "random",
         template: "HUGE {count}x {gift} from @{user}!",
       },
       giftBig: {
         enabled: true,
-        padId: "goat-scream",
+        padId: "random",
         template: "LEGENDARY {count}x {gift} from @{user}!",
       },
       giftOverrides: {},
@@ -419,27 +408,6 @@ export function mergeConfig(base, patch) {
   if (patch.fhiloRadarEnabled !== undefined) {
     next.fhiloRadarEnabled = Boolean(patch.fhiloRadarEnabled);
   }
-  if (patch.likeMilestoneStep !== undefined) {
-    next.likeMilestoneStep = Math.round(clamp(patch.likeMilestoneStep, 5, 10000, next.likeMilestoneStep));
-  }
-
-  if (isObject(patch.goal)) {
-    next.goal = {
-      enabled: patch.goal.enabled !== undefined ? Boolean(patch.goal.enabled) : next.goal.enabled,
-      label:
-        patch.goal.label !== undefined
-          ? String(patch.goal.label).trim().slice(0, 60) || "Like Goal"
-          : next.goal.label,
-      target:
-        patch.goal.target !== undefined
-          ? Math.round(clamp(patch.goal.target, 10, 10000000, next.goal.target))
-          : next.goal.target,
-      step:
-        patch.goal.step !== undefined
-          ? Math.round(clamp(patch.goal.step, 10, 10000000, next.goal.step))
-          : next.goal.step,
-    };
-  }
 
   if (Array.isArray(patch.pads)) {
     const cleaned = patch.pads.map((p) => sanitizePad(p)).filter(Boolean);
@@ -448,22 +416,16 @@ export function mergeConfig(base, patch) {
 
   if (isObject(patch.rules)) {
     const padIds = new Set(next.pads.map((p) => p.id));
-    for (const key of [
-      "follow",
-      "likeMilestone",
-      "goalReached",
-      "giftSmall",
-      "giftMedium",
-      "giftBig",
-    ]) {
+    for (const key of ["follow", "like", "giftSmall", "giftMedium", "giftBig"]) {
       if (isObject(patch.rules[key])) {
         const cur = next.rules[key];
         const inc = patch.rules[key];
+        const incPadId = inc.padId !== undefined ? String(inc.padId) : null;
         next.rules[key] = {
           enabled: inc.enabled !== undefined ? Boolean(inc.enabled) : cur.enabled,
           padId:
-            inc.padId !== undefined && padIds.has(String(inc.padId))
-              ? String(inc.padId)
+            incPadId !== null && (incPadId === "random" || padIds.has(incPadId))
+              ? incPadId
               : cur.padId,
           template:
             inc.template !== undefined
@@ -476,7 +438,7 @@ export function mergeConfig(base, patch) {
       const overrides = {};
       for (const [giftName, padId] of Object.entries(patch.rules.giftOverrides)) {
         const cleanGift = String(giftName).trim().slice(0, 60);
-        if (cleanGift && padIds.has(String(padId))) {
+        if (cleanGift && (String(padId) === "random" || padIds.has(String(padId)))) {
           overrides[cleanGift] = String(padId);
         }
       }
@@ -513,7 +475,32 @@ export class ConfigStore {
       }
       const raw = fs.readFileSync(this.filePath, "utf8");
       const parsed = JSON.parse(raw);
-      return mergeConfig(defaults, parsed);
+
+      // Migrate legacy configs (< v2) so Live Unlock/Goal is removed,
+      // built-in pads get MyInstants MP3s, and likes/follows/gifts play random sounds.
+      if (!parsed || !(Number(parsed.configVersion) >= 2)) {
+        const defaultAudioById = new Map(DEFAULT_PADS.map((p) => [p.id, p.audioUrl]));
+        const migratedPads = Array.isArray(parsed?.pads)
+          ? parsed.pads.map((p) => ({
+              ...p,
+              audioUrl: p.audioUrl || defaultAudioById.get(p.id) || null,
+            }))
+          : undefined;
+        const migrated = mergeConfig(defaults, {
+          tiktokUsername: parsed?.tiktokUsername,
+          volume: parsed?.volume,
+          autoReactEnabled: parsed?.autoReactEnabled,
+          fhiloRadarEnabled: parsed?.fhiloRadarEnabled,
+          pads: migratedPads,
+        });
+        migrated.configVersion = 2;
+        this.save(migrated);
+        return migrated;
+      }
+
+      const merged = mergeConfig(defaults, parsed);
+      merged.configVersion = 2;
+      return merged;
     } catch {
       return defaults;
     }
@@ -564,17 +551,9 @@ export class ConfigStore {
     }
     const next = structuredClone(this.config);
     next.pads = next.pads.filter((p) => p.id !== padId);
-    const fallbackId = next.pads[0].id;
-    for (const key of [
-      "follow",
-      "likeMilestone",
-      "goalReached",
-      "giftSmall",
-      "giftMedium",
-      "giftBig",
-    ]) {
+    for (const key of ["follow", "like", "giftSmall", "giftMedium", "giftBig"]) {
       if (next.rules[key]?.padId === padId) {
-        next.rules[key].padId = fallbackId;
+        next.rules[key].padId = "random";
       }
     }
     for (const [k, v] of Object.entries(next.rules.giftOverrides)) {

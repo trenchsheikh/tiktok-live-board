@@ -175,6 +175,7 @@ test("server exposes MyInstants browse, cached audio proxy with Range, trigger-i
     configPath: path.join(dir, "board-config.json"),
     uploadDir: path.join(dir, "uploads"),
     myinstantsCacheDir: path.join(dir, "myinstants-cache"),
+    warmRandomPool: false,
     myinstantsFetch: async (url) => {
       if (url.endsWith(".mp3")) {
         return new Response(fakeMp3, {

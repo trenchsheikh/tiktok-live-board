@@ -1,5 +1,6 @@
 // Web Audio API synthesizer for 18 punchy funny/animal/meme sounds + custom MP3/WAV playback.
 let audioCtx = null;
+let synthMaster = null;
 
 function ensureCtx() {
   if (!audioCtx) {
@@ -8,6 +9,28 @@ function ensureCtx() {
     audioCtx = new Ctx();
   }
   return audioCtx;
+}
+
+function getSynthOut(ctx) {
+  if (!synthMaster) {
+    synthMaster = ctx.createGain();
+    synthMaster.gain.setValueAtTime(1, ctx.currentTime);
+    synthMaster.connect(ctx.destination);
+  }
+  return synthMaster;
+}
+
+function cutSynthMaster() {
+  if (synthMaster) {
+    try {
+      synthMaster.gain.cancelScheduledValues(0);
+      synthMaster.gain.value = 0;
+      synthMaster.disconnect();
+    } catch {
+      // Ignore cleanup errors
+    }
+    synthMaster = null;
+  }
 }
 
 export function isAudioUnlocked() {
@@ -30,7 +53,7 @@ export async function unlockAudio() {
 function makeGain(ctx, volume, peak = 0.8) {
   const g = ctx.createGain();
   g.gain.setValueAtTime(Math.max(0.0001, volume * peak), ctx.currentTime);
-  g.connect(ctx.destination);
+  g.connect(getSynthOut(ctx));
   return g;
 }
 
@@ -64,7 +87,7 @@ function synthDogBark(ctx, vol) {
     gain.gain.setValueAtTime(0.001, t);
     gain.gain.linearRampToValueAtTime(Math.max(0.001, vol * 0.52), t + 0.015);
     gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
-    osc.connect(filter).connect(gain).connect(ctx.destination);
+    osc.connect(filter).connect(gain).connect(getSynthOut(ctx));
     osc.start(t);
     osc.stop(t + 0.18);
 
@@ -78,7 +101,7 @@ function synthDogBark(ctx, vol) {
     const nGain = ctx.createGain();
     nGain.gain.setValueAtTime(Math.max(0.001, vol * 0.2), t);
     nGain.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
-    noise.connect(nFilter).connect(nGain).connect(ctx.destination);
+    noise.connect(nFilter).connect(nGain).connect(getSynthOut(ctx));
     noise.start(t);
   });
 }
@@ -112,7 +135,7 @@ function synthCowMoo(ctx, vol) {
   gain.gain.setValueAtTime(Math.max(0.001, vol * 0.68), now + 0.95);
   gain.gain.exponentialRampToValueAtTime(0.001, now + 1.42);
 
-  osc.connect(filter).connect(gain).connect(ctx.destination);
+  osc.connect(filter).connect(gain).connect(getSynthOut(ctx));
   osc.start(now);
   lfo.start(now);
   osc.stop(now + 1.46);
@@ -151,7 +174,7 @@ function synthCatMeow(ctx, vol) {
 
   osc.connect(filter);
   osc2.connect(filter);
-  filter.connect(gain).connect(ctx.destination);
+  filter.connect(gain).connect(getSynthOut(ctx));
   osc.start(now);
   osc2.start(now);
   osc.stop(now + 0.8);
@@ -185,7 +208,7 @@ function synthFrogRibbit(ctx, vol) {
     gain.gain.linearRampToValueAtTime(Math.max(0.001, vol * 0.56), t + 0.025);
     gain.gain.exponentialRampToValueAtTime(0.001, t + 0.19);
 
-    carrier.connect(filter).connect(gain).connect(ctx.destination);
+    carrier.connect(filter).connect(gain).connect(getSynthOut(ctx));
     carrier.start(t);
     mod.start(t);
     carrier.stop(t + 0.21);
@@ -213,7 +236,7 @@ function synthDuckQuack(ctx, vol) {
     gain.gain.linearRampToValueAtTime(Math.max(0.001, vol * 0.6), t + 0.015);
     gain.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
 
-    osc.connect(filter).connect(gain).connect(ctx.destination);
+    osc.connect(filter).connect(gain).connect(getSynthOut(ctx));
     osc.start(t);
     osc.stop(t + 0.16);
   });
@@ -254,7 +277,7 @@ function synthRoosterCrow(ctx, vol) {
     gain.gain.linearRampToValueAtTime(Math.max(0.001, vol * 0.36), t + 0.02);
     gain.gain.exponentialRampToValueAtTime(0.001, t + s.d);
 
-    osc.connect(filter).connect(gain).connect(ctx.destination);
+    osc.connect(filter).connect(gain).connect(getSynthOut(ctx));
     osc.start(t);
     osc.stop(t + s.d + 0.04);
   });
@@ -287,7 +310,7 @@ function synthGoatScream(ctx, vol) {
   gain.gain.setValueAtTime(Math.max(0.001, vol * 0.38), now + 0.78);
   gain.gain.exponentialRampToValueAtTime(0.001, now + 1.08);
 
-  osc.connect(filter).connect(gain).connect(ctx.destination);
+  osc.connect(filter).connect(gain).connect(getSynthOut(ctx));
   osc.start(now);
   lfo.start(now);
   osc.stop(now + 1.12);
@@ -321,7 +344,7 @@ function synthFartPoot(ctx, vol) {
   gain.gain.setValueAtTime(Math.max(0.001, vol * 0.46), now + 0.42);
   gain.gain.exponentialRampToValueAtTime(0.001, now + 0.68);
 
-  osc.connect(filter).connect(gain).connect(ctx.destination);
+  osc.connect(filter).connect(gain).connect(getSynthOut(ctx));
   osc.start(now);
   lfo.start(now);
   osc.stop(now + 0.72);
@@ -359,7 +382,7 @@ function synthSadTrombone(ctx, vol) {
     gain.gain.setValueAtTime(0.001, t);
     gain.gain.linearRampToValueAtTime(Math.max(0.001, vol * 0.32), t + 0.04);
     gain.gain.exponentialRampToValueAtTime(0.001, t + n.d);
-    osc.connect(filter).connect(gain).connect(ctx.destination);
+    osc.connect(filter).connect(gain).connect(getSynthOut(ctx));
     osc.start(t);
     osc.stop(t + n.d + 0.05);
   });
@@ -385,7 +408,7 @@ function synthBoing(ctx, vol) {
   gain.gain.setValueAtTime(Math.max(0.001, vol * 0.62), now);
   gain.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
 
-  osc.connect(gain).connect(ctx.destination);
+  osc.connect(gain).connect(getSynthOut(ctx));
   osc.start(now);
   lfo.start(now);
   osc.stop(now + 0.76);
@@ -403,7 +426,7 @@ function synthVineBoom(ctx, vol) {
   osc.frequency.exponentialRampToValueAtTime(34, now + 0.42);
   gain.gain.setValueAtTime(Math.max(0.001, vol * 0.95), now);
   gain.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
-  osc.connect(gain).connect(ctx.destination);
+  osc.connect(gain).connect(getSynthOut(ctx));
   osc.start(now);
   osc.stop(now + 0.9);
 }
@@ -427,7 +450,7 @@ function synthAirhorn(ctx, vol) {
       gain.gain.linearRampToValueAtTime(Math.max(0.001, vol * 0.13), now + offset + 0.015);
       gain.gain.setValueAtTime(Math.max(0.001, vol * 0.12), now + offset + dur - 0.04);
       gain.gain.exponentialRampToValueAtTime(0.001, now + offset + dur);
-      osc.connect(filter).connect(gain).connect(ctx.destination);
+      osc.connect(filter).connect(gain).connect(getSynthOut(ctx));
       osc.start(now + offset);
       osc.stop(now + offset + dur + 0.02);
     });
@@ -446,7 +469,7 @@ function synthLevelUp(ctx, vol) {
     gain.gain.setValueAtTime(0.001, t);
     gain.gain.linearRampToValueAtTime(Math.max(0.001, vol * 0.35), t + 0.015);
     gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
-    osc.connect(gain).connect(ctx.destination);
+    osc.connect(gain).connect(getSynthOut(ctx));
     osc.start(t);
     osc.stop(t + 0.3);
   });
@@ -462,7 +485,7 @@ function synthCoinCombo(ctx, vol) {
     osc.frequency.setValueAtTime(freq, t);
     gain.gain.setValueAtTime(Math.max(0.001, vol * 0.16), t);
     gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
-    osc.connect(gain).connect(ctx.destination);
+    osc.connect(gain).connect(getSynthOut(ctx));
     osc.start(t);
     osc.stop(t + 0.24);
   });
@@ -477,7 +500,7 @@ function synthRadarPing(ctx, vol) {
     osc.frequency.setValueAtTime(idx === 0 ? 1174 : 1568, now + offset);
     gain.gain.setValueAtTime(Math.max(0.001, vol * 0.28), now + offset);
     gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.45);
-    osc.connect(gain).connect(ctx.destination);
+    osc.connect(gain).connect(getSynthOut(ctx));
     osc.start(now + offset);
     osc.stop(now + offset + 0.48);
   });
@@ -493,7 +516,7 @@ function synthCrowdCheer(ctx, vol) {
     gain.gain.setValueAtTime(0.001, now + i * 0.05);
     gain.gain.linearRampToValueAtTime(Math.max(0.001, vol * 0.2), now + i * 0.05 + 0.04);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 1.05);
-    osc.connect(gain).connect(ctx.destination);
+    osc.connect(gain).connect(getSynthOut(ctx));
     osc.start(now + i * 0.05);
     osc.stop(now + 1.1);
   });
@@ -523,7 +546,7 @@ function synthDramaticSting(ctx, vol) {
     filter.frequency.exponentialRampToValueAtTime(220, now + 0.9);
     gain.gain.setValueAtTime(Math.max(0.001, vol * 0.24), now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 1.0);
-    osc.connect(filter).connect(gain).connect(ctx.destination);
+    osc.connect(filter).connect(gain).connect(getSynthOut(ctx));
     osc.start(now);
     osc.stop(now + 1.05);
   });
@@ -541,7 +564,7 @@ function synthBruhDrop(ctx, vol) {
   filter.frequency.setValueAtTime(520, now);
   gain.gain.setValueAtTime(Math.max(0.001, vol * 0.36), now);
   gain.gain.exponentialRampToValueAtTime(0.001, now + 0.56);
-  osc.connect(filter).connect(gain).connect(ctx.destination);
+  osc.connect(filter).connect(gain).connect(getSynthOut(ctx));
   osc.start(now);
   osc.stop(now + 0.6);
 }
@@ -568,43 +591,64 @@ const SYNTH_MAP = {
 };
 
 const activeAudios = new Set();
+let playSequence = 0;
+
+function killAudioElement(audio) {
+  try {
+    audio.pause();
+    audio.currentTime = 0;
+    audio.removeAttribute("src");
+    audio.load();
+  } catch {
+    // Ignore audio cleanup errors
+  }
+  activeAudios.delete(audio);
+}
 
 export function stopAllSounds() {
-  for (const audio of activeAudios) {
-    try {
-      audio.pause();
-      audio.currentTime = 0;
-    } catch {
-      // Ignore audio cleanup errors
-    }
+  playSequence += 1;
+  cutSynthMaster();
+  for (const audio of [...activeAudios]) {
+    killAudioElement(audio);
   }
   activeAudios.clear();
 }
 
-export async function playAlertSound({ soundId, audioUrl, volume = 0.85, interrupt = false }) {
+export async function playAlertSound({ soundId, audioUrl, volume = 0.85, interrupt = true }) {
   const vol = Math.min(1, Math.max(0, Number(volume) || 0));
-  if (vol === 0 || soundId === "none") return true;
-
   if (interrupt) {
     stopAllSounds();
   }
+  const mySeq = playSequence;
+  if (vol === 0 || soundId === "none") return true;
 
   if (audioUrl) {
+    const audio = new Audio(audioUrl);
+    audio.volume = vol;
+    audio.preload = "auto";
+    activeAudios.add(audio);
+    const cleanup = () => activeAudios.delete(audio);
+    audio.addEventListener("ended", cleanup, { once: true });
+    audio.addEventListener("error", cleanup, { once: true });
+
     try {
-      const audio = new Audio(audioUrl);
-      audio.volume = vol;
-      audio.preload = "auto";
-      activeAudios.add(audio);
-      const cleanup = () => activeAudios.delete(audio);
-      audio.addEventListener("ended", cleanup, { once: true });
-      audio.addEventListener("error", cleanup, { once: true });
       await audio.play();
+      // If another sound was triggered while this one was loading, immediately abort this one
+      if (mySeq !== playSequence) {
+        killAudioElement(audio);
+        return true;
+      }
       return true;
     } catch {
+      killAudioElement(audio);
+      if (mySeq !== playSequence) {
+        return true;
+      }
       // Fall back to synthesized sound below instead of failing silently
     }
   }
 
+  if (mySeq !== playSequence) return true;
   const fn = SYNTH_MAP[soundId] || SYNTH_MAP.vine_boom;
   if (!fn) return true;
   const ctx = ensureCtx();
@@ -616,6 +660,7 @@ export async function playAlertSound({ soundId, audioUrl, volume = 0.85, interru
       return false;
     }
   }
+  if (mySeq !== playSequence) return true;
   if (ctx.state !== "running") return false;
   fn(ctx, vol);
   return true;
